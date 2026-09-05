@@ -156,6 +156,28 @@ Held-out *signers* is the only protocol that answers the demo's actual question.
 as the model's accuracy — it exists solely for the matched comparison
 `scripts/promote.py` needs.
 
+That comparison has now been run on identical data, and it measures the same
+kind of inflation `eval_leakage.py` measures for WLASL:
+
+| protocol | recall on vocabulary |
+|---|---|
+| random split over clips (weak) | 0.812 |
+| participant-disjoint (reported) | 0.699 |
+
+**1.16x**, milder than WLASL's 1.49x because the split is the only thing that
+differs here — the same 21 people sign both sides, so what leaks is signer
+identity rather than duplicate frames.
+
+**Both builds must use the same `--cap`.** `cap_per_gloss` exempts `unknown` on
+purpose, which was right while the download was partial. Against the finished
+download `--cap 40` keeps all 4,588 unknowns while cutting each named sign from
+~377 clips to 40, so the reject class goes from 19.5% of training to 69.6% and
+the model learns to refuse: an earlier capped comparison scored 0.386 and lost
+the promotion vote, with 189 of its 215 vocabulary errors being `unknown`
+rather than a wrong word. Uncapped, the same configuration scores 0.812. A cap
+on one side of the comparison and not the other is not a protocol-matched
+comparison. `scripts/overnight.sh` now takes one `CAP` for both.
+
 ### Current results (51 classes, participant-disjoint, chance = 0.0196)
 
 | metric | value |

@@ -1,0 +1,321 @@
+{
+  "n_test": 4230,
+  "n_vocabulary_signs": 3404,
+  "n_unknown_signs": 826,
+  "n_classes": 51,
+  "chance": 0.0196,
+  "recall_on_vocabulary": 0.812,
+  "top3_on_vocabulary": 0.9163,
+  "rejection_of_unknown": 0.6695,
+  "precision_when_it_speaks": 0.7998,
+  "speaks_on_frac": 0.817,
+  "median_conf_when_speaking": 0.897,
+  "per_word": {
+    "all": {
+      "n": 69,
+      "recall": 0.667
+    },
+    "bad": {
+      "n": 68,
+      "recall": 0.868
+    },
+    "bathroom": {
+      "n": 63,
+      "recall": 0.857
+    },
+    "bye": {
+      "n": 72,
+      "recall": 0.931
+    },
+    "close": {
+      "n": 67,
+      "recall": 0.746
+    },
+    "dad": {
+      "n": 68,
+      "recall": 0.897
+    },
+    "drink": {
+      "n": 72,
+      "recall": 0.931
+    },
+    "finish": {
+      "n": 70,
+      "recall": 0.814
+    },
+    "food": {
+      "n": 71,
+      "recall": 0.915
+    },
+    "give": {
+      "n": 62,
+      "recall": 0.677
+    },
+    "go": {
+      "n": 70,
+      "recall": 0.557
+    },
+    "he-she": {
+      "n": 64,
+      "recall": 0.781
+    },
+    "hello": {
+      "n": 70,
+      "recall": 0.843
+    },
+    "home": {
+      "n": 71,
+      "recall": 0.887
+    },
+    "hot": {
+      "n": 69,
+      "recall": 0.855
+    },
+    "hungry": {
+      "n": 69,
+      "recall": 0.928
+    },
+    "hurt": {
+      "n": 66,
+      "recall": 0.758
+    },
+    "later": {
+      "n": 68,
+      "recall": 0.735
+    },
+    "like": {
+      "n": 68,
+      "recall": 0.824
+    },
+    "look": {
+      "n": 75,
+      "recall": 0.72
+    },
+    "mom": {
+      "n": 71,
+      "recall": 0.803
+    },
+    "my": {
+      "n": 68,
+      "recall": 0.838
+    },
+    "need": {
+      "n": 63,
+      "recall": 0.714
+    },
+    "no": {
+      "n": 67,
+      "recall": 0.851
+    },
+    "not": {
+      "n": 68,
+      "recall": 0.882
+    },
+    "now": {
+      "n": 66,
+      "recall": 0.955
+    },
+    "okay": {
+      "n": 65,
+      "recall": 0.738
+    },
+    "open": {
+      "n": 64,
+      "recall": 0.719
+    },
+    "please": {
+      "n": 69,
+      "recall": 0.797
+    },
+    "say": {
+      "n": 68,
+      "recall": 0.824
+    },
+    "see": {
+      "n": 70,
+      "recall": 0.7
+    },
+    "sick": {
+      "n": 68,
+      "recall": 0.809
+    },
+    "sleep": {
+      "n": 68,
+      "recall": 0.721
+    },
+    "stay": {
+      "n": 68,
+      "recall": 0.838
+    },
+    "store": {
+      "n": 67,
+      "recall": 0.791
+    },
+    "talk": {
+      "n": 71,
+      "recall": 0.803
+    },
+    "thank-you": {
+      "n": 64,
+      "recall": 0.828
+    },
+    "think": {
+      "n": 72,
+      "recall": 0.861
+    },
+    "thirsty": {
+      "n": 65,
+      "recall": 0.708
+    },
+    "time": {
+      "n": 65,
+      "recall": 0.8
+    },
+    "tired": {
+      "n": 73,
+      "recall": 0.767
+    },
+    "tomorrow": {
+      "n": 70,
+      "recall": 0.771
+    },
+    "wait": {
+      "n": 62,
+      "recall": 0.871
+    },
+    "water": {
+      "n": 69,
+      "recall": 0.942
+    },
+    "we": {
+      "n": 67,
+      "recall": 0.821
+    },
+    "where": {
+      "n": 67,
+      "recall": 0.791
+    },
+    "who": {
+      "n": 73,
+      "recall": 0.863
+    },
+    "why": {
+      "n": 66,
+      "recall": 0.924
+    },
+    "yes": {
+      "n": 69,
+      "recall": 0.826
+    },
+    "you": {
+      "n": 69,
+      "recall": 0.826
+    }
+  },
+  "worst_words": [
+    [
+      "go",
+      {
+        "n": 70,
+        "recall": 0.557
+      }
+    ],
+    [
+      "all",
+      {
+        "n": 69,
+        "recall": 0.667
+      }
+    ],
+    [
+      "give",
+      {
+        "n": 62,
+        "recall": 0.677
+      }
+    ],
+    [
+      "see",
+      {
+        "n": 70,
+        "recall": 0.7
+      }
+    ],
+    [
+      "thirsty",
+      {
+        "n": 65,
+        "recall": 0.708
+      }
+    ],
+    [
+      "need",
+      {
+        "n": 63,
+        "recall": 0.714
+      }
+    ],
+    [
+      "open",
+      {
+        "n": 64,
+        "recall": 0.719
+      }
+    ],
+    [
+      "look",
+      {
+        "n": 75,
+        "recall": 0.72
+      }
+    ],
+    [
+      "sleep",
+      {
+        "n": 68,
+        "recall": 0.721
+      }
+    ],
+    [
+      "later",
+      {
+        "n": 68,
+        "recall": 0.735
+      }
+    ]
+  ],
+  "most_confused_into": [
+    [
+      "unknown",
+      221
+    ],
+    [
+      "tired",
+      21
+    ],
+    [
+      "give",
+      17
+    ],
+    [
+      "go",
+      14
+    ],
+    [
+      "sleep",
+      14
+    ],
+    [
+      "my",
+      14
+    ],
+    [
+      "thank-you",
+      13
+    ],
+    [
+      "okay",
+      13
+    ]
+  ]
+}

@@ -27,6 +27,8 @@ eval_logs/
 # reproducible from scripts/; the small JSON reports are not — they are the
 # evidence behind the numbers in README.md, so those are kept (below).
 models/**/*.pt
+# promote.py's rollback copy of the previous live model; *.pt does not match it.
+models/*.pt.bak
 models/**/*.task
 models/**/*.onnx
 models/jetson_bundle/

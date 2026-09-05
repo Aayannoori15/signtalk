@@ -1,0 +1,21 @@
+{
+  "dataset": "asl50_clipsplit.npz",
+  "n_clips": 23494,
+  "n_classes": 51,
+  "clip_len": 32,
+  "frame_dim": 150,
+  "split": "random split over clips (WEAK \u2014 comparison only)",
+  "chance_top1": 0.0196078431372549,
+  "temporal_gru": {
+    "top1": 0.784160756501182,
+    "top5": 0.9286052009456265,
+    "top1_no_tta": 0.7784869976359338,
+    "val_top1": 0.786322360953462,
+    "best_epoch": 105,
+    "device": "mps",
+    "train_seconds": 4831.5,
+    "n_test": 4230,
+    "params": 878068,
+    "augmentation": true
+  }
+}

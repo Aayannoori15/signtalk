@@ -1,0 +1,10 @@
+{
+  "incumbent_recall_clip_split": 0.397,
+  "new_recall_clip_split": 0.812,
+  "new_recall_signer_split": 0.6992,
+  "new_rejection_signer_split": 0.6447,
+  "new_precision_signer_split": 0.7361,
+  "promoted": true,
+  "note": "promoted: beats the incumbent on the incumbent's own protocol",
+  "conf_min": 0.372
+}
