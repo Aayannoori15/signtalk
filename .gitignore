@@ -1,0 +1,44 @@
+__pycache__/
+*.pyc
+.DS_Store
+archive/
+archive.zip
+.mplcache/
+data/raw/
+data/landmarks.npz
+models/*.joblib
+models/*.json
+models/*.txt
+tools/piper/
+*.onnx
+*.onnx.json
+eval_logs/
+
+# derived word-path artifacts
+data/*_clips.npz
+models/*.pt
+models/*.task
+models/metrics.json
+models/leakage_report.json
+.pytest_cache/
+eval_logs/
+
+# Derived artifacts in model subdirectories. Weights and datasets are
+# reproducible from scripts/; the small JSON reports are not — they are the
+# evidence behind the numbers in README.md, so those are kept (below).
+models/**/*.pt
+models/**/*.task
+models/**/*.onnx
+models/jetson_bundle/
+data/asl_signs/
+data/asl_signs_mirror/
+# Every extracted dataset, not just the ones matching *_clips.npz:
+# asl50_clipsplit.npz and landmarks_wlasl.npz both slipped past that pattern.
+data/*.npz
+
+# Kept on purpose: cited as "source of truth" in README.md and CLAUDE.md.
+!models/asl50/metrics.json
+!models/asl50/report.json
+!models/asl50/conf_calibration.json
+!models/asl50_clipsplit/report.json
+!models/promotion.json

@@ -1,0 +1,45 @@
+{
+  "split": "val",
+  "n_correct": 2052,
+  "median_conf_correct": 0.905,
+  "p25_conf_correct": 0.78,
+  "recommended_WORD_CONF_MIN": 0.372,
+  "target_suppression": 0.03,
+  "grid": {
+    "0.05": {
+      "keeps": 2052,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.0
+    },
+    "0.10": {
+      "keeps": 2052,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.0
+    },
+    "0.15": {
+      "keeps": 2050,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.001
+    },
+    "0.20": {
+      "keeps": 2046,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.003
+    },
+    "0.25": {
+      "keeps": 2037,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.007
+    },
+    "0.35": {
+      "keeps": 2001,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.025
+    },
+    "0.50": {
+      "keeps": 1898,
+      "of_correct": 2052,
+      "suppresses_frac_correct": 0.075
+    }
+  }
+}

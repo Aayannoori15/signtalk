@@ -1,0 +1,24 @@
+# core pipeline
+numpy
+opencv-python
+mediapipe
+scikit-learn
+joblib
+tqdm
+
+# temporal word model
+torch
+
+# serving
+fastapi
+uvicorn[standard]
+websockets
+python-multipart
+
+# WLASL dataset download (only needed once, to populate the cache;
+# training reads the cached samples.json directly)
+fiftyone
+huggingface-hub
+
+# tests
+pytest

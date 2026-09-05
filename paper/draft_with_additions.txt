@@ -1,0 +1,195 @@
+SignTalk Live draft — ORIGINAL paper kept as normal text.
+Anything inside 'single quotes' is NEW (prototype / Jetson / Stop / Piper / hold-to-commit).
+Rephrase the quoted parts before you paste them into the real paper. Do not submit the quotes.
+
+================================================================
+TITLE (original)
+================================================================
+SignTalk Live: Real-Time American Sign Language Recognition Using Ensemble Learning and MediaPipe
+
+'SignTalk Live: Real-Time ASL Fingerspelling with Ensemble Landmark Classification, User-Triggered Stop, and On-Device Piper Speech'
+
+================================================================
+ABSTRACT (original + quoted additions)
+================================================================
+Recognition of American Sign Language (ASL) is very important as it facilitates the communication of the deaf and hard-of-hearing community. In this paper, SignTalk Live, a real-time ASL letter recognition system for low-latency, high-accuracy letter recognition in browser applications, is presented. The system uses a landmark-based feature extraction approach in which 21 hand keypoints are identified by MediaPipe and converted to 63-dimensional feature vectors. An ensemble of a Random Forest classifier and a feed-forward neural network is combined by weighted probability fusion (0.4 RF + 0.6 NN).
+
+The system uses CLAHE to stabilize lighting and Exponential Moving Average (EMA) to smooth landmark trajectories and reduce prediction flicker. The backend uses FastAPI for real-time inference. The frontend communicates over WebSockets.
+
+Experiments report 96.4% accuracy, end-to-end latency under 40 ms, and more than 25 FPS.
+
+'In the implemented prototype, wrist-centered scale normalization is applied to every 63-D vector so that hand position in the frame does not dominate the classifier.'
+'A hold-to-commit rule (~0.45 s, confidence ≥ 0.40) appends a stable letter to a text buffer; del and space are treated as editing classes, not as English words.'
+'The user ends the utterance with a Stop control; the buffer is then spoken locally with Piper TTS (aplay on NVIDIA Jetson AGX Orin; system speech fallback on macOS).'
+'Two deployment pipelines are provided: a browser prototype on macOS and an evaluation pipeline on Jetson AGX Orin (OpenCV camera, CLAHE, latency CSV).'
+'On a held-out split of MediaPipe landmarks from the ASL Alphabet images (up to 800 images per class, 16,322 detected-hand samples, 28 classes), the same ensemble reached about 98.2% test accuracy; this number must be reported only if you keep this exact split and say it is landmark-level, not a live user study.'
+
+Index Terms (original): American Sign Language (ASL), Real-Time Recognition, MediaPipe, Ensemble Learning, Random Forest, Neural Network, Hand Landmark Detection, FastAPI, WebSocket, Human–Computer Interaction
+
+'Add: Piper TTS, Jetson AGX Orin, assistive text buffer, on-device speech'
+
+================================================================
+I. INTRODUCTION — Background (original, lightly cleaned)
+================================================================
+Communication between hearing and deaf people remains difficult in education, healthcare, and daily life. American Sign Language (ASL) is a visual language that uses hand shape, finger position, and movement. Automated recognition can reduce that barrier.
+
+Many prior systems use CNNs on raw pixels. They can be accurate but need large datasets, heavy compute, and high-end hardware, which is a poor fit for live browser use. They are also sensitive to background, lighting, and camera quality.
+
+MediaPipe-style hand landmarks give a structured 21-point skeleton instead of full images, which enables lighter real-time systems on ordinary devices.
+
+================================================================
+I. INTRODUCTION — Problem statement (original + quotes)
+================================================================
+Challenges that remain include low-latency inference with high accuracy; prediction flicker from camera jitter and small finger motion; lighting change; visually similar letters (E vs S, M vs N); and systems that are hard to deploy in a browser.
+
+'Letter classifiers also do not know when a word or sentence has ended; without an explicit commit and stop, the live label flickers and never becomes readable speech.'
+'A model trained on wrist-normalized landmarks will fail if inference sends raw image coordinates; features at train and test time must match.'
+'Edge evaluation on Jetson requires a second pipeline (local camera, CLAHE, on-device TTS) rather than only a laptop demo.'
+
+================================================================
+I. INTRODUCTION — Proposed solution (original + quotes)
+================================================================
+This paper proposes SignTalk Live: MediaPipe 21 keypoints → 63-D vector → RF + NN with P_final = 0.4 P_RF + 0.6 P_NN. CLAHE is applied before detection on the native camera path. EMA smooths landmarks over time. FastAPI + WebSockets serve live predictions.
+
+'The prototype adds a text buffer, hold-to-commit, Stop, and Piper so the output is a spoken phrase the user chose to finish, not a never-ending stream of letters.'
+'Wrist subtraction and max-norm scaling make the feature translation- and scale-invariant.'
+'The same ensemble file (ensemble.joblib) is used on Mac and Jetson; training can be run on either machine.'
+
+================================================================
+I. INTRODUCTION — Contributions (original bullets, then quoted new bullets)
+================================================================
+• A real-time ASL recognition system for browser deployment with low computational overhead.
+• Landmark-based MediaPipe features for efficient gesture representation.
+• Hybrid RF + NN ensemble with weighted probability fusion.
+• CLAHE and EMA for lighting and temporal noise.
+• End-to-end FastAPI + WebSocket inference.
+• Evaluation with 96.4% accuracy and latency under 40 ms (original claim — keep or replace with your measured Jetson numbers).
+
+'• A user-in-the-loop Stop control that freezes the buffer and triggers local Piper speech, instead of claiming that the classifier detects end-of-sentence.'
+'• Hold-to-commit letter buffering with del and space classes from the ASL Alphabet set.'
+'• Matched train/infer features: 21×3 landmarks always converted with wrist-relative normalization before the ensemble.'
+'• Dual pipelines: macOS browser prototype and Jetson AGX Orin evaluation (USB camera probe, latency logging, aplay/espeak).'
+'• Offline speech so signed text can be heard without a cloud TTS API.'
+
+================================================================
+II. SYSTEM OVERVIEW (original + quotes)
+================================================================
+Client–server: the client captures video and runs MediaPipe Hands; the server runs the ensemble.
+
+Original text used Next.js. 'The working prototype serves a single-page frontend from FastAPI (webcam, overlay, buffer, Stop, Speak, Clear) so the same UI runs on Mac and on the Jetson browser; you may still write Next.js in the paper if that is the intended architecture, but the code you ran is this lightweight UI.'
+
+WebSocket JSON: the client sends 21×3 landmark coordinates; the server returns {label, confidence, infer_ms}.
+
+'If no hand is present, that frame is skipped and EMA is reset; the model does not emit a letter.'
+
+'Fig. X (add): buffer + Stop + Piper after the classifier, not inside the RF/NN.'
+
+================================================================
+III. DATASET (original cleaned + quotes)
+================================================================
+Training uses the public ASL Alphabet set (~87,000 images, 29 folders: A–Z, del, space, nothing).
+
+'The classifier uses 28 classes: A–Z, del, and space. The nothing folder is not trained because absence of a hand is handled by MediaPipe returning no landmarks.'
+'Images are not fed to a CNN. Each image is passed through MediaPipe; only frames with a detected hand become a 63-D sample. In our extract, 800 images per class were attempted; many space/del frames had no hand, so the saved set was 16,322 landmark vectors.'
+'Report 29 vs 28 classes consistently. Do not write “13 alphabets.”'
+
+================================================================
+IV. FEATURES AND PREPROCESSING (original equations + quotes)
+================================================================
+L = {(x_i, y_i, z_i) | i = 1..21}     (1)
+F = [x1,y1,z1,...,x21,y21,z21] ∈ R^63   (2)
+
+Wrist normalize:
+x'_i = x_i − x_0,  y'_i = y_i − y_0,  z'_i = z_i − z_0     (3)
+
+'Then scale: F_norm = F' / max_i ||p'_i|| so the largest landmark distance from the wrist is 1. This must be applied at inference as well as training.'
+
+EMA:
+F_smooth,t = α F_t + (1−α) F_smooth,t−1     (5)
+'We use α = 0.4 on the 63-D vector on the server (and on Jetson camera_eval).'
+
+CLAHE: clipLimit 2.0, tile 8×8, on BGR frames before MediaPipe on the Jetson/OpenCV path.
+'The browser path relies more on MediaPipe’s own robustness; CLAHE is emphasized in the Jetson evaluation pipeline to match the paper method.'
+
+================================================================
+V. MODELS (original + quotes)
+================================================================
+Random Forest: 200 trees, structured 63-D input, stable on noise.
+MLP: input 63, hidden (128, 64), ReLU, Adam, early stopping, softmax over 28 classes.
+'The paper mentioned dropout; the sklearn MLP uses L2 (alpha) and early stopping instead. Rephrase honestly.'
+
+P_final = 0.4 P_RF + 0.6 P_NN     (8)
+ŷ = arg max P_final                 (9)
+
+================================================================
+VI. LETTER COMMIT, STOP, AND SPEECH  'ENTIRE SECTION IS NEW — rephrase'
+================================================================
+'The ensemble outputs a letter every frame. That is not typing and not translation.'
+'Hold-to-commit: if the same label stays above confidence 0.40 for about 0.45 s, it is appended to a buffer. Repeating the same letter is blocked until the pose changes. del removes the last character; space inserts a blank. In this dataset, space is a static side-on open-hand pose, not linguistic ASL word boundaries. Real ASL fingerspelling uses a pause between words.'
+'Stop is a user action (button, or key s on Jetson). The classifier does not detect end of sentence. On Stop, Piper synthesizes the buffer offline. Mac: Piper WAV + afplay, fallback to say. Jetson: Piper WAV + aplay, fallback to espeak if installed.'
+'This is the assistive layer on top of classification: recognize → buffer → user Stop → speak.'
+
+================================================================
+VII. DUAL PIPELINES  'ENTIRE SECTION IS NEW — rephrase'
+================================================================
+'Pipeline A, macOS: conda env, train_once.sh, uvicorn on 127.0.0.1:8000, browser MediaPipe Tasks, FastAPI WebSocket, Stop + speech.'
+'Pipeline B, Jetson AGX Orin: same Python ensemble; setup_jetson.sh installs linux aarch64 Piper; run.sh binds 0.0.0.0:8000; run_eval.py uses OpenCV, CLAHE, HandTracker, latency CSV. USB cameras are probed on /dev/video0..N; CSI cameras need a GStreamer GST= pipeline and are not auto-detected. Plugging a camera in does not start the app; the user must run the script.'
+'Training can be done on Jetson with the same train_once.sh if the image archive is present; otherwise copy models/ensemble.joblib. Copy the full source, not only weights, so feature matching, UI, and TTS fixes are present.'
+
+================================================================
+VIII. ALGORITHM (original loop + quoted extra steps)
+================================================================
+while camera is active:
+  capture frame
+  apply CLAHE          'on OpenCV/Jetson path'
+  MediaPipe 21 landmarks
+  if hand detected:
+    extract F
+    wrist-normalize    'required'
+    EMA
+    P_RF, P_NN
+    P_final = 0.4 P_RF + 0.6 P_NN
+    ŷ = argmax
+    'if ŷ stable for HOLD_S: append to buffer (del/space rules)'
+  else skip
+'on Stop: Piper.say(buffer); pause capture'
+
+================================================================
+IX. RESULTS (original + quotes)
+================================================================
+Original: 96.4% accuracy, <40 ms, >25 FPS, EMA reduces flicker ~85%, confusion mainly E/S and M/N, easy letters L,V,C,B.
+
+'Our offline landmark test: 98.16% accuracy on 2,449 held-out vectors (16,322 total extracted samples). Per-class reports were high for most letters; space was weaker (~0.92 F1 in that split) because fewer hands were detected in space images. Do not mix this number with the original 96.4% without explaining the protocol.'
+'Live accuracy is not 98% until you measure it with users on the Jetson (confusion, time to spell a word, speech latency). Put Jetson e2e_ms / infer_ms / fps from eval_logs/latency_*.csv here after you run camera_eval.py on the device.'
+'UI: live letter, confidence, buffer, Start, Stop + speak, Speak again, Clear. Camera preview must show the RGB frame under a transparent landmark overlay.'
+
+================================================================
+X. LIMITATIONS AND FUTURE WORK  'MOSTLY NEW — rephrase'
+================================================================
+'Static letters only; no dynamic signs, two-handed ASL, or sentence meaning.'
+'Space/del are dataset hacks, not ASL grammar.'
+'No large user study in the current prototype.'
+'Browser and Python MediaPipe builds must stay consistent with training.'
+'Future: word-level models, true temporal end-of-sign detection, more users, Jetson power/latency tables, comparison to a CNN baseline on the same letters.'
+
+================================================================
+XI. CONCLUSION (original idea + quotes)
+================================================================
+Lightweight landmarks + ensemble + real-time web design can support assistive ASL letter recognition.
+
+'With a buffer, user Stop, and on-device Piper, the system produces audible text without claiming language understanding. Dual Mac/Jetson pipelines make the same weights usable for a demo and for edge evaluation.'
+
+================================================================
+REFERENCES
+================================================================
+Keep your original MediaPipe / gesture / HCI list.
+'Add Piper (rhasspy/piper), FastAPI, and the ASL Alphabet dataset citation (e.g., Kaggle grassknoted/asl-alphabet). Check every IEEE-looking reference: several original entries look like placeholders (impossible page numbers). Replace with real papers you actually read.'
+
+================================================================
+WHAT YOU MUST MEASURE ON JETSON BEFORE CALLING IT A RESULT
+================================================================
+'1. Accuracy of live spelling (known words) with N users or N trials.'
+'2. Mean e2e_ms, infer_ms, FPS from latency CSV.'
+'3. Time from Stop to first audio.'
+'4. Confusion among C / space / E / S on the device camera.'
+'5. USB vs CSI camera note.'
