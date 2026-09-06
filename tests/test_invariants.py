@@ -244,3 +244,54 @@ def test_conf_threshold_follows_the_checkpoint(tmp_path, monkeypatch):
     monkeypatch.delenv("WORD_CONF_MIN")
     side.write_text("{ not json")
     assert app._calibrated_conf_min(default=0.15) == 0.15
+
+
+def test_reject_class_never_reaches_the_sentence(monkeypatch):
+    """`unknown` is a reject decision, not a word to speak.
+
+    The ASL-50 model carries the reject class as a real 51st class — the
+    largest one — so it wins the argmax often. Naming it the way any other
+    label is named appended the literal string "unknown" to the buffer, and
+    /compose then handed it to Ollama and Piper said it out loud. Offline
+    metrics cannot see this: `eval_daily.py` scores `unknown` as a correct
+    rejection at exactly the moment the demo speaks it.
+
+    Both the classifier and the compose path are checked, because the buffer
+    can also arrive from an older client or a replay script.
+    """
+    import backend.app as app
+    from src.vocab import UNKNOWN
+
+    class _Stub:
+        def __init__(self, top):
+            self._top = top
+
+        def predict(self, segment, top_k=3):
+            return self._top
+
+    seg = np.zeros((8, 4), dtype=np.float32)
+
+    monkeypatch.setattr(app, "word_model", lambda: _Stub([(UNKNOWN, 0.91), ("water", 0.05)]))
+    out = app._classify(seg)
+    assert out["rejected"] is True
+    assert out["label"] is None, "a rejected sign must carry no label to commit"
+    # the runner-up must NOT be promoted: declining is the point of the class
+    assert out["alternatives"][1]["label"] == "water"
+
+    monkeypatch.setattr(app, "word_model", lambda: _Stub([("water", 0.88), (UNKNOWN, 0.07)]))
+    out = app._classify(seg)
+    assert out["rejected"] is False
+    assert out["label"] == "water"
+
+    # last line of defence, immediately before Ollama and the TTS
+    class _Body:
+        glosses = ["water", UNKNOWN, "please"]
+        text = None
+
+    assert app._glosses_of(_Body()) == ["water", "please"]
+
+    class _TextBody:
+        glosses = None
+        text = f"water {UNKNOWN} please"
+
+    assert app._glosses_of(_TextBody()) == ["water", "please"]

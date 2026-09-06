@@ -45,6 +45,7 @@ from backend.tts import Speaker
 from src.ensemble import load_ensemble
 from src.features import EMA, encode_frame, landmarks_to_vector
 from src.segmenter import SignSegmenter
+from src.vocab import UNKNOWN
 
 LETTER_MODEL = ROOT / "models" / "ensemble.joblib"
 WORD_MODEL = ROOT / "models" / "sign_gru.pt"
@@ -173,7 +174,13 @@ def health():
 
 
 def _glosses_of(body) -> list[str]:
-    return body.glosses or [w for w in (body.text or "").split() if w]
+    # The reject label is filtered here as well as at classification time. This
+    # is the last point before the glosses reach Ollama and then Piper, and a
+    # buffer built by an older client — or by a replay script — can still carry
+    # one. "unknown" composed into a sentence is spoken aloud, so the cost of
+    # missing it is a wrong word in the user's mouth.
+    words = body.glosses or [w for w in (body.text or "").split() if w]
+    return [w for w in words if w != UNKNOWN]
 
 
 @app.post("/compose")
@@ -200,12 +207,24 @@ def _classify(segment: np.ndarray, kind: str = "word") -> dict:
     top = word_model().predict(segment, top_k=3)
     ms = (time.perf_counter() - t0) * 1000.0
     label, conf = top[0]
+    # `unknown` is a reject decision, not a word. The ASL-50 model carries it as
+    # a real 51st class — the largest one — so it wins the argmax often, and
+    # naming it the way any other label is named appends the literal string
+    # "unknown" to the sentence and then speaks it. Send no label at all: the
+    # client already treats a missing label as "nothing to commit", so the
+    # reject path stays silent in the buffer, in /compose and in the TTS.
+    #
+    # Deliberately no fallback to the runner-up. The reject class exists so the
+    # system can decline a sign it was never taught; answering with second place
+    # is exactly the behaviour it was added to prevent.
+    rejected = label == UNKNOWN
     return {
         "type": kind,
-        # always name the best guess; the UI marks an unsure one rather than
-        # hiding it, so the user can see the system is working and pick from
-        # the alternatives
-        "label": label,
+        # name the best guess unless it is the reject class; the UI marks an
+        # unsure one rather than hiding it, so the user can see the system is
+        # working and pick from the alternatives
+        "label": None if rejected else label,
+        "rejected": rejected,
         "low_confidence": conf < WORD_CONF_MIN,
         "conf": conf,
         "alternatives": [{"label": l, "conf": c} for l, c in top],

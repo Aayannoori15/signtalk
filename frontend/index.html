@@ -189,7 +189,9 @@
       // not commit it to the buffer — the sign is not over yet
       if (m.type === "word_preview") {
         clearTimeout(autoTimer);   // a sign is in progress; the utterance is not over
-        els.live.textContent = m.label;
+        // a rejected preview has no label — show a placeholder rather than the
+        // literal "unknown", which reads as a recognised word
+        els.live.textContent = m.rejected ? "…" : m.label;
         els.live.className = "live preview";
         els.meta.textContent = `reading… ${m.frames} frames · ${m.infer_ms} ms`;
         els.dSeg.textContent = m.frames;
@@ -209,6 +211,14 @@
           if (m.low_confidence) els.meta.textContent += " · unsure";
           appendWord(m.label);
           armAutoSpeak();
+        } else if (m.rejected) {
+          // the model declined this sign. Say so, and commit nothing — the
+          // reject class exists so an untaught sign produces silence rather
+          // than the nearest word.
+          els.live.textContent = "—";
+          els.live.className = "live";
+          els.live.style.opacity = "0.4";
+          els.meta.textContent += " · not in vocabulary";
         }
         return;
       }
