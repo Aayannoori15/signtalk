@@ -165,25 +165,128 @@ counter-intuitive finding that the CPU beats MPS at batch 1.
 
 ---
 
-## Gaps — what is missing before submission
+## 6. Segmentation — deciding where a sign starts and stops
 
-Honest assessment of where the bibliography is thin:
+This was the biggest hole in the bibliography relative to how much the system
+leans on it. Our motion-energy segmenter is the reason live accuracy drops from
+0.636 offline to 0.461, and it previously cited nobody.
 
-1. **A recent survey.** We have none. Reviewers expect one anchoring citation
-   for "sign language recognition" as a field. Worth 20 minutes to find.
-2. **Continuous SLR and segmentation.** Our motion-energy segmenter has no
-   related work at all, and it is a real component with real measured
-   behaviour (the 0.636 offline → 0.461 segmented gap). This is the weakest
-   part of the bibliography relative to how much the system depends on it.
-3. **Confidence calibration.** Our `calibrate_conf.py` argument is
-   well-supported by our own data but is uncited. The standard reference is the
-   modern-neural-network-calibration literature.
-4. **Accessibility / Deaf-centred design.** The paper's motivation is a Deaf
-   signer being understood. A CS-only bibliography will read as though we never
-   consulted that literature. At minimum, cite work on participatory design with
-   Deaf communities.
+**`segmentation_renz_tcn_icassp2021.pdf`** — Renz et al., *Sign Language
+Segmentation with Temporal Convolutional Networks*, ICASSP 2021 (VGG, Oxford).
 
-Items 2 and 3 are the ones a methods reviewer will notice.
+The state of the art to measure ourselves against. They locate sign boundaries
+with 3D CNN representations and iterative temporal refinement, and explicitly
+demonstrate "the ability to generalise to new signers, languages and domains" —
+the same generalisation concern our participant-disjoint split is about.
+
+Our segmenter is a motion-energy heuristic: far simpler, and demonstrably
+worse. **Do not hide that.** The right framing is that we chose a heuristic for
+latency (it costs ~2.5 frames of lag and no parameters, against a 3D CNN), and
+that our measured 0.636 → 0.461 drop *quantifies what the heuristic costs*.
+Presented that way, a weakness becomes a measurement — which is the same move
+that makes the leakage result work.
+
+**`segmentation_moryossef_linguistic.pdf`** — Moryossef et al.,
+*Linguistically Motivated Sign Language Segmentation*, 2023.
+
+Segments into both individual signs and phrases. Two things directly useful:
+they replace IO tagging with BIO tagging to handle continuous signing, and they
+use optical flow to capture prosody, on the grounds that prosody marks phrase
+boundaries. Our segmenter's adaptive motion threshold is a crude version of the
+same intuition — motion energy *is* a prosodic cue. Worth saying so; it turns
+an ad-hoc heuristic into a linguistically motivated one.
+
+---
+
+## 7. Calibration — the confidence threshold
+
+**`label_smoothing_muller_neurips2019.pdf`** — Müller, Kornblith & Hinton,
+*When Does Label Smoothing Help?*, NeurIPS 2019.
+
+**This one explains a result we already observed but could not account for.**
+We noted that our WLASL model's *correct* predictions sit at a median
+confidence of only 0.55, and treated it as a quirk to be worked around. Müller
+et al. give the mechanism: label smoothing "prevents the network from becoming
+over-confident" and measurably improves calibration.
+
+So our low confidences are not a defect, they are the documented behaviour of
+the loss we chose. That reframes the whole threshold section: we are not
+patching a broken model, we are calibrating a deliberately smoothed one. Cite
+this next to the 0.55 figure.
+
+**`calibration_guo_icml2017.pdf`** — Guo et al., *On Calibration of Modern
+Neural Networks*, ICML 2017.
+
+The standard reference (thousands of citations) for the fact that modern
+networks are poorly calibrated, and for **temperature scaling** as the usual
+fix. We should acknowledge temperature scaling as the conventional approach and
+say why we instead pick a threshold on the validation split: our decision is not
+"what is the true probability" but "should the system speak", which is a
+threshold on a downstream action, not a probability correction. Reviewers will
+ask why we didn't just use temperature scaling, so answer it in advance.
+
+---
+
+## 8. Deaf-centred design — read this before writing the introduction
+
+**`bragg_interdisciplinary_assets2019.pdf`** — Bragg et al., *Sign Language
+Recognition, Generation, and Translation: An Interdisciplinary Perspective*,
+ASSETS 2019. **Best Paper.**
+
+Worth noting who wrote it: the author list includes Gallaudet University — the
+Deaf university — alongside Microsoft Research, RIT, Boston University and
+Maryland. It is not hearing researchers describing Deaf needs from outside.
+
+If you read one paper in this folder for the *framing* rather than the method,
+read this. Its argument is that sign language work needs computer vision,
+graphics, NLP, HCI, linguistics **and Deaf culture**, and that research
+"occurs in separate disciplinary silos" — a paper that is only the CV part is
+the exact failure mode it names. It ends with a call to action for the field.
+
+**`deaf_users_ipa_input.pdf`** — *Assessment of Sign Language-Based versus
+Touch-Based Input for Deaf Users Interacting with Intelligent Personal
+Assistants*. Empirical work on what Deaf users actually want from this kind of
+system, rather than what engineers assume.
+
+**`asl_real_world_data_tasks_methods.pdf`** — Bowen Shi, *Toward American Sign
+Language Processing in the Real World*. Note this is a **206-page PhD thesis**,
+not a paper — good background reading on the real-world gap, but cite its
+underlying publications rather than the thesis itself.
+
+### The uncomfortable part
+
+A 2026 survey found substantial skepticism of sign language technology within
+the Deaf community, including the criticism that such tools are built "as vanity
+projects by hearing dilettantes with no understanding of the deaf community",
+and that historically this work has been done without Deaf collaboration.
+
+Our project is currently in that category: we have not consulted any Deaf
+signer, and every number we report comes from a corpus rather than a user. That
+is a real limitation and the paper is stronger for stating it plainly in the
+limitations section than for leaving a reviewer to notice it. The honest claim
+is that we built and measured a pipeline, not that we built something a Deaf
+person has found useful — those are different claims, and only the first is
+supported by our evidence.
+
+Note also that the corpus signers are Deaf adults for whom ASL is their primary
+language. Credit that in the data section.
+
+---
+
+## Remaining gaps
+
+Down from four to one and a half:
+
+1. **A general SLR survey** — partly covered by
+   `survey_visual_slr_modality_review.pdf` (Seddik & Ben Amara, a 59-page
+   modality-based review), but it is a book chapter rather than a recent
+   conference survey. Adequate for now.
+2. **A live user study.** Not a bibliography gap — an evidence gap. Everything
+   we report is offline or replayed. If there is time before submission, even
+   three signers in front of the camera would let us say something about real
+   use rather than about held-out clips.
+
+Item 2 is the one that would most change how the paper reads.
 
 ## On IEEE
 
