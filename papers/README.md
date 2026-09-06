@@ -1,8 +1,9 @@
 # Related work for *SignTalk Live*
 
-Ten open-access PDFs, verified by opening each one and checking its title page.
-All are legitimately free — arXiv preprints, CVF open access, NeurIPS
-proceedings, PLOS ONE. None came from behind a paywall.
+Eighteen open-access PDFs, each verified by opening it and checking its title
+page rather than trusting a search result. All are legitimately free — arXiv
+preprints, CVF open access, NeurIPS proceedings, PLOS ONE, and one author's
+university copy. None came from behind a paywall.
 
 Grouped by the claim in our paper each one supports, because the useful question
 is not "what else exists" but "who do we have to answer to".
