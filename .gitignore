@@ -44,3 +44,8 @@ data/*.npz
 !models/asl50/conf_calibration.json
 !models/asl50_clipsplit/report.json
 !models/promotion.json
+
+# Third-party paper PDFs: redistributing them is not ours to do, and they
+# bloat the repo. papers/README.md and references.bib carry the citations;
+# papers/README.md lists where each PDF came from.
+papers/*.pdf
