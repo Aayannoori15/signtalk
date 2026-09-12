@@ -42,10 +42,12 @@ src/
   segmenter.py       motion-energy sign segmentation for live use
   infer.py           WordRecognizer — the only supported way to load sign_gru.pt
   bench_latency.py   server-side latency budget: inference, segmenter, compose
+  build_sign_guides.py  decodes training clips back into drawable skeletons
   ensemble.py, train.py, extract_landmarks*.py   letter path (legacy)
 backend/  FastAPI app (both modes over one WebSocket) + Piper TTS
           gloss_to_text.py  ASL gloss -> English, via local Ollama
 frontend/ single-page demo, MediaPipe in the browser
+          sign_guides.json  generated; the how-to-sign animations
 pipelines/ mac + jetson runners
 scripts/  _env.sh picks the interpreter; everything else sources it
 ```
@@ -59,6 +61,7 @@ bash scripts/train_words.sh                   # -> models/sign_gru.pt + models/m
 bash scripts/eval_leakage.sh                  # -> models/leakage_report.json
 bash scripts/bench_latency.sh                 # -> models/latency_report.json
 bash scripts/train_letters.sh                 # fingerspelling ensemble
+bash scripts/build_guides.sh                  # -> frontend/sign_guides.json
 bash pipelines/mac/run.sh                     # demo on http://127.0.0.1:8000
 ```
 
@@ -203,6 +206,49 @@ is useless. Report `src/eval_daily.py`'s numbers instead
 
 Precision is the number that decides whether the demo reads as working or as
 babbling: a wrongly spoken word costs more than a missed one.
+
+### The UI has to show the vocabulary, not just enforce it
+
+A reject class is only half an answer. The model refusing a sign is correct
+behaviour, but to the user it is indistinguishable from the model being broken:
+they cannot tell whether they signed it wrong or the word is simply outside the
+50. The demo therefore shows the vocabulary and an animation of each sign
+(`src/build_sign_guides.py` -> `frontend/sign_guides.json`, rebuilt with
+`bash scripts/build_guides.sh`).
+
+The animations are decoded from the **training clips themselves** rather than
+drawn or linked from a dictionary. That is the whole point: a stock
+illustration is some other signer's regional variant, so it would teach the
+user a production this model then rejects, and nothing would ever flag the
+mismatch. Decoding the medoid clip of each class shows the variant the model
+was actually taught.
+
+This makes the guides an inverse of `encode_frame`, which puts them under
+invariant 2 — change the frame layout and they silently draw a body out of what
+is now hand data. `tests/test_sign_guides.py` round-trips encode -> decode and
+checks the guide vocabulary equals the checkpoint's classes, because a
+promotion that adds or renames a sign otherwise leaves the UI offering a word
+the model no longer knows. **Re-run `build_guides.sh` after every promotion.**
+
+Two decisions worth keeping:
+
+- **One framing for all 50 signs, never a per-sign autofit.** Location on the
+  body is a phonological contrast — `mom` is the chin, `dad` the forehead, and
+  they differ in nothing else. Rescaling each sign to fill its box would erase
+  exactly the feature invariant 3 exists to preserve.
+- **The box is set by the hands and head, not by all landmarks.** Elbows swing
+  much wider than the signing space, so letting them set the width shrinks the
+  hands to a smudge.
+
+Absolute hand size is not recoverable — `landmarks_to_vector` normalises it
+away — so the guide redraws hands at a fixed 0.45 shoulder-widths. Everything a
+learner needs (handshape, both hands, location, movement) does survive, because
+those are the things the feature was built to keep.
+
+`sign_guides.json` is generated but **committed**, unlike every other derived
+artifact: `data/*.npz` is gitignored, so a fresh clone cannot rebuild it, and
+the frontend hard-depends on it. It is 1.6 MB of coordinates and gzips to 241
+KB, which is why `backend/app.py` mounts `GZipMiddleware`.
 
 ## Current results (WLASL100, video-disjoint, per video, chance = 0.01)
 

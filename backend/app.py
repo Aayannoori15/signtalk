@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -112,6 +113,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# sign_guides.json is 1.6 MB of landmark coordinates and compresses ~7x. It is
+# the only large static asset, but it is fetched on every page load.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 _letter = None
 _word = None

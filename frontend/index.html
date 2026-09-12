@@ -40,6 +40,28 @@
     .diag b.no { color: #ff8f8f; }
     .err { background: #3a1d1d; border: 1px solid #7a3535; color: #ffc9c9;
            padding: 10px; border-radius: 8px; font-size: .82rem; white-space: pre-wrap; }
+
+    /* how-to-sign guide */
+    .left { display: grid; gap: 20px; align-content: start; min-width: 0; }
+    .guide h2 { margin: 0 0 2px; font-size: .95rem; }
+    .guide .row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .guide .name { font-size: 1.5rem; font-weight: 700; letter-spacing: .01em; }
+    .guidewrap { position: relative; background: #0b0d11; border-radius: 8px; margin: 10px 0; }
+    #guideCanvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .guidewrap .hint { position: absolute; left: 0; right: 0; top: 45%;
+                       text-align: center; color: #6b7382; font-size: .9rem; }
+    .vocab { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px;
+             overflow-y: auto; padding: 2px; }
+    .word { background: #232936; color: #cbd3e1; border: 1px solid transparent;
+            padding: 5px 10px; border-radius: 999px; font-size: .8rem;
+            font-weight: 600; cursor: pointer; }
+    .word:hover { background: #2c3446; }
+    .word.sel { background: #1d4b3a; color: #3ddc97; border-color: #3ddc97; }
+    .find { width: 100%; box-sizing: border-box; background: #0b0d11; color: #eee;
+            border: 1px solid #2a2f3a; border-radius: 8px; padding: 8px 10px;
+            font: inherit; font-size: .85rem; margin-bottom: 8px; }
+    .live.tappable { cursor: pointer; }
+    .live.tappable:hover { text-decoration: underline dotted #3ddc97; }
   </style>
 </head>
 <body>
@@ -48,14 +70,35 @@
     <p class="muted">Landmark-based ASL recognition. Word mode segments a sign by its motion; letter mode spells by holding a handshape.</p>
   </header>
   <main>
-    <div class="wrap">
-      <video id="cam" autoplay playsinline muted></video>
-      <canvas id="overlay"></canvas>
+    <div class="left">
+      <div class="wrap">
+        <video id="cam" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="panel guide">
+        <div class="row">
+          <h2>how to sign</h2>
+          <span class="name" id="gName">—</span>
+          <span class="muted" id="gMeta"></span>
+          <button id="gPlay" style="margin-left:auto">Pause</button>
+        </div>
+        <p class="muted" style="margin:2px 0 0">
+          Replayed from the training clips themselves, mirrored to match the
+          camera above — copy it as you see it. Fading dots trace where the
+          hands travel.
+        </p>
+        <div class="guidewrap">
+          <canvas id="guideCanvas"></canvas>
+          <div class="hint" id="gHint">pick a word below</div>
+        </div>
+        <input class="find" id="gFind" type="search" placeholder="filter the 50 signs this model knows…" />
+        <div class="vocab" id="gVocab"></div>
+      </div>
     </div>
     <div class="panel">
       <fieldset>
         <legend>mode</legend>
-        <label><input type="radio" name="mode" value="word" checked /> word (WLASL)</label>
+        <label><input type="radio" name="mode" value="word" checked /> word (50 everyday signs)</label>
         <label><input type="radio" name="mode" value="letter" /> letter</label>
       </fieldset>
       <fieldset>
@@ -206,7 +249,8 @@
         els.dSeg.textContent = 0;
         if (m.label) {
           els.live.textContent = m.label;
-          els.live.className = "live";
+          els.live.className = "live tappable";
+          showSign(m.label);
           els.live.style.opacity = m.low_confidence ? "0.55" : "1";
           if (m.low_confidence) els.meta.textContent += " · unsure";
           appendWord(m.label);
@@ -218,7 +262,7 @@
           els.live.textContent = "—";
           els.live.className = "live";
           els.live.style.opacity = "0.4";
-          els.meta.textContent += " · not in vocabulary";
+          els.meta.textContent += " · not in vocabulary — see the 50 signs below";
         }
         return;
       }
@@ -480,6 +524,172 @@
       buffer = ""; lastCommit = ""; glosses = []; spoken = [];
       els.buf.textContent = ""; els.sentence.textContent = "";
     };
+
+    // ---------------------------------------------------------------------
+    // "How to sign" reference animations.
+    //
+    // A user whose sign is rejected cannot tell whether they signed it wrong
+    // or the word is simply outside the 50-word vocabulary. Both answers live
+    // here: the vocabulary list says what the model knows, and the animation
+    // shows the variant it was taught -- decoded from the training clips, so
+    // it cannot drift from the model the way a stock illustration would.
+    // ---------------------------------------------------------------------
+    const HAND_EDGES = [
+      [0,1],[1,2],[2,3],[3,4],          // thumb
+      [0,5],[5,6],[6,7],[7,8],          // index
+      [9,10],[10,11],[11,12],           // middle
+      [13,14],[14,15],[15,16],          // ring
+      [0,17],[17,18],[18,19],[19,20],   // pinky
+      [5,9],[9,13],[13,17],             // palm
+    ];
+    // pose points are nose, L shoulder, R shoulder, L elbow, R elbow
+    const GUIDE_FPS = 12;
+
+    const gEls = {
+      canvas: document.getElementById("guideCanvas"),
+      name: document.getElementById("gName"),
+      meta: document.getElementById("gMeta"),
+      hint: document.getElementById("gHint"),
+      vocab: document.getElementById("gVocab"),
+      find: document.getElementById("gFind"),
+      play: document.getElementById("gPlay"),
+    };
+    const gctx = gEls.canvas.getContext("2d");
+    let guides = null, gSign = null, gFrame = 0, gPlaying = true, gLast = 0;
+
+    function guideProject() {
+      const v = guides.view, W = gEls.canvas.width, H = gEls.canvas.height;
+      // One uniform scale for both axes and one framing for every sign. Where
+      // on the body a sign is made is a contrast between signs, so per-sign
+      // autofit would hide the difference between e.g. mom (chin) and dad
+      // (forehead).
+      const k = Math.min(W / (v.x1 - v.x0), H / (v.y1 - v.y0)) * 0.96;
+      const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2;
+      // x is negated: the camera preview above is mirrored, so the guide is too
+      // and the user can copy it limb-for-limb instead of transposing sides.
+      const project = (x, y) => [W / 2 - (x - cx) * k, H / 2 + (y - cy) * k];
+      project.k = k;   // body-frame units -> px, for the head circle
+      return project;
+    }
+
+    // The five pose points alone draw as a flat line with two dangling arms,
+    // which reads as furniture rather than a person -- and the whole point of
+    // keeping pose is that the viewer can see WHERE on the body the sign is
+    // made. A neck and a head give the hands something to be located against.
+    function drawBody(flat, project) {
+      if (!flat || flat.length < 10) return;
+      const q = [];
+      for (let i = 0; i < flat.length; i += 2) q.push(project(flat[i], flat[i + 1]));
+      const [nose, lSh, rSh, lEl, rEl] = q;
+      const neck = [(lSh[0] + rSh[0]) / 2, (lSh[1] + rSh[1]) / 2];
+      gctx.strokeStyle = "#39414f"; gctx.lineWidth = 5;
+      gctx.lineCap = "round"; gctx.lineJoin = "round";
+      gctx.beginPath();
+      gctx.moveTo(lEl[0], lEl[1]); gctx.lineTo(lSh[0], lSh[1]);
+      gctx.lineTo(rSh[0], rSh[1]); gctx.lineTo(rEl[0], rEl[1]);
+      gctx.moveTo(neck[0], neck[1]); gctx.lineTo(nose[0], nose[1]);
+      gctx.stroke();
+      // head is ~0.23 shoulder-widths in radius, centred just above the nose
+      gctx.beginPath();
+      gctx.arc(nose[0], nose[1] - 0.06 * project.k, 0.23 * project.k, 0, 7);
+      gctx.stroke();
+    }
+
+    function strokePts(flat, edges, project, color, width) {
+      if (!flat || !flat.length) return;
+      const pts = [];
+      for (let i = 0; i < flat.length; i += 2) pts.push(project(flat[i], flat[i + 1]));
+      gctx.strokeStyle = color; gctx.lineWidth = width;
+      gctx.lineCap = "round"; gctx.lineJoin = "round";
+      gctx.beginPath();
+      for (const [a, b] of edges) {
+        if (!pts[a] || !pts[b]) continue;
+        gctx.moveTo(pts[a][0], pts[a][1]); gctx.lineTo(pts[b][0], pts[b][1]);
+      }
+      gctx.stroke();
+      gctx.fillStyle = color;
+      for (const q of pts) { gctx.beginPath(); gctx.arc(q[0], q[1], width * 0.9, 0, 7); gctx.fill(); }
+    }
+
+    function drawGuide() {
+      const W = gEls.canvas.width, H = gEls.canvas.height;
+      gctx.clearRect(0, 0, W, H);
+      if (!gSign) return;
+      const project = guideProject();
+      const f = gSign.frames[gFrame];
+
+      // Movement is half of what defines a word sign, and a single frame cannot
+      // show it. Trail the wrists over the frames played so far.
+      for (const key of ["r", "l"]) {
+        for (let i = 0; i <= gFrame; i++) {
+          const fr = gSign.frames[i];
+          if (!fr[key]) continue;
+          const [x, y] = project(fr[key][0], fr[key][1]);
+          gctx.fillStyle = key === "r" ? "#3ddc97" : "#7aa2ff";
+          gctx.globalAlpha = 0.06 + 0.22 * (i / Math.max(1, gFrame));
+          gctx.beginPath(); gctx.arc(x, y, 5, 0, 7); gctx.fill();
+        }
+      }
+      gctx.globalAlpha = 1;
+
+      drawBody(f.p, project);
+      strokePts(f.l, HAND_EDGES, project, "#7aa2ff", 2.5);
+      strokePts(f.r, HAND_EDGES, project, "#3ddc97", 2.5);
+    }
+
+    function guideTick(now) {
+      requestAnimationFrame(guideTick);
+      if (!gSign || !gPlaying) return;
+      if (now - gLast < 1000 / GUIDE_FPS) return;
+      gLast = now;
+      gFrame = (gFrame + 1) % gSign.frames.length;
+      drawGuide();
+    }
+
+    function showSign(word) {
+      if (!guides || !guides.signs[word]) return false;
+      gSign = guides.signs[word];
+      gFrame = 0; gEls.hint.hidden = true;
+      gEls.name.textContent = word;
+      gEls.meta.textContent = `${gSign.n_clips} training clips · showing the most typical one`;
+      for (const b of gEls.vocab.children) b.classList.toggle("sel", b.textContent === word);
+      drawGuide();
+      return true;
+    }
+
+    async function loadGuides() {
+      try {
+        guides = await (await fetch("/static/sign_guides.json")).json();
+      } catch (e) {
+        gEls.hint.textContent = "guides unavailable — run: bash scripts/build_guides.sh";
+        return;
+      }
+      const v = guides.view;
+      gEls.canvas.width = 760;
+      gEls.canvas.height = Math.round(760 * (v.y1 - v.y0) / (v.x1 - v.x0));
+      for (const word of Object.keys(guides.signs)) {
+        const b = document.createElement("button");
+        b.className = "word"; b.textContent = word;
+        b.onclick = () => showSign(word);
+        gEls.vocab.appendChild(b);
+      }
+      gEls.find.oninput = () => {
+        const q = gEls.find.value.trim().toLowerCase();
+        for (const b of gEls.vocab.children)
+          b.hidden = q && !b.textContent.includes(q);
+      };
+      gEls.play.onclick = () => {
+        gPlaying = !gPlaying;
+        gEls.play.textContent = gPlaying ? "Pause" : "Play";
+      };
+      showSign("hello");
+      requestAnimationFrame(guideTick);
+    }
+    loadGuides();
+
+    // The recognised word doubles as a lookup: if it came out wrong, the fastest
+    // way to find out why is to see the sign the model expected.
+    els.live.onclick = () => showSign(els.live.textContent.trim());
   </script>
 </body>
 </html>
