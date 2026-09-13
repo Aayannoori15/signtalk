@@ -4,7 +4,8 @@ Two formats, one source of truth:
 
 | file | format | built by |
 |---|---|---|
-| `signtalk_ieee.docx` | IEEE two-column Word | `python src/build_docx.py` |
+| `final_signtalk.docx` | **the paper** — IEEE two-column Word, hand-edited | edited by hand; do not regenerate |
+| `signtalk_generated.docx` | machine-generated Word draft | `python src/build_docx.py` |
 | `signtalk.tex` | IEEEtran LaTeX | hand-written; compile as below |
 
 Both read their numbers from the same committed JSON reports, so they cannot
@@ -17,8 +18,12 @@ asserts a design rather than showing a result.
 ## The Word version
 
 ```bash
-python src/build_docx.py      # -> paper/signtalk_ieee.docx
+python src/build_docx.py      # -> paper/signtalk_generated.docx
 ```
+
+`final_signtalk.docx` is the submission copy and is **hand-edited**. The
+generator deliberately writes to a different filename so it can never
+overwrite it.
 
 US Letter, 0.62 in side margins, single-column title block over a two-column
 body, Times New Roman. Open it in Word, Pages or Google Docs. The figures are

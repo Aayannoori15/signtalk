@@ -28,7 +28,9 @@ from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "figures"
-OUT = ROOT / "paper" / "signtalk_ieee.docx"
+# NOT signtalk_ieee.docx: that file is hand-edited and this script would
+# silently overwrite those edits on the next run.
+OUT = ROOT / "paper" / "signtalk_generated.docx"
 
 SERIF = "Times New Roman"
 

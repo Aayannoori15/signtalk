@@ -49,3 +49,4 @@ data/*.npz
 # bloat the repo. papers/README.md and references.bib carry the citations;
 # papers/README.md lists where each PDF came from.
 papers/*.pdf
+.DS_Store
