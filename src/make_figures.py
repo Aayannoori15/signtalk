@@ -3,6 +3,10 @@
 No number is typed in here that is not read from a report file, so a figure
 cannot drift from the evaluation that produced it. If a report is missing the
 figure is skipped with a message rather than drawn from a stale constant.
+
+Every figure is a plot of measured data. Schematics and drawn diagrams are
+deliberately absent: a figure in this paper is evidence, and a box-and-arrow
+picture asserts a design rather than showing a result.
 """
 
 from __future__ import annotations
@@ -234,6 +238,9 @@ def main() -> None:
     for f in (fig1_protocol_ladder, fig2_serving_cost, fig3_reliability,
               fig4_confusions, fig5_leakage, fig6_latency):
         f()
+
+
+
 
 
 if __name__ == "__main__":

@@ -1,0 +1,530 @@
+%% SignTalk Live -- IEEE conference paper (IEEEtran, two column).
+%%
+%% Build:  pdflatex signtalk && bibtex signtalk && pdflatex signtalk && pdflatex signtalk
+%% Figures live in ../figures/ and are produced by src/make_figures.py and
+%% src/report_figures.py; references.bib is ../papers/references.bib.
+%%
+%% Every number in this paper is read from a committed JSON report under
+%% models/. Section VIII names what the evaluation does not cover.
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Protocol, Not Architecture: What an On-Device Sign-to-Speech
+System Actually Delivers to a User}
+
+\author{\IEEEauthorblockN{Aayan Noori}
+\IEEEauthorblockA{\textit{SignTalk Live} \\
+\texttt{aayan.noori15@gmail.com}}}
+
+\maketitle
+
+\begin{abstract}
+We present SignTalk Live, a fully on-device American Sign Language (ASL)
+word-recognition and speech system, and argue that its reported accuracy is
+governed more by evaluation protocol than by model capacity. The system tracks
+both hands and upper-body pose in the browser, encodes each frame into a
+150-dimensional signer-centred vector, segments signs by motion energy,
+classifies a completed segment with a 0.88\,M-parameter bidirectional GRU with
+attention pooling, and composes recognised glosses into English before speaking
+them --- all locally, with no network dependency. Classification costs
+5.1\,ms on a laptop CPU.
+Evaluated on the same held-out data with the same checkpoint, recall on a
+51-class everyday vocabulary is $0.812$ under a random split over clips,
+$0.699$ under a participant-disjoint split, $0.569$ once the live segmenter and
+a calibrated confidence threshold are placed in the path, and $0.429$ on a
+different corpus. Each step removes one form of assistance the protocol was
+silently providing. We further report that open-set rejection \emph{improves}
+under corpus shift ($0.645 \rightarrow 0.793$) while recall falls, that the
+model is well calibrated (ECE $0.014$), and that segmentation --- not
+classification --- is the binding constraint: segments closing at
+$\leq 12$ frames yield recall $0.451$ against $0.744$ for segments of
+$\geq 25$ frames. We report the deployed-path figure as the primary result and
+release all per-clip predictions. No Deaf or hard-of-hearing participant has
+used the system; Section~\ref{sec:limits} states what that precludes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+sign language recognition, evaluation protocol, open-set recognition,
+confidence calibration, on-device inference, accessibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Isolated sign language recognition is usually reported as a classification
+score on a benchmark split. That number answers a question about a classifier.
+It does not answer the question a user of an assistive system asks, which is
+whether the system will understand \emph{them}, on \emph{their} camera, without
+anyone having trimmed their signing into clips first.
+
+The gap between those two questions is larger than it appears, and it is
+composed of several independent effects that are rarely separated. A split that
+does not hold out signers lets a model study its test subjects
+\cite{pal2023signeroverlap,mukushev2022fluentsigners}. A benchmark that hands
+the model a pre-trimmed clip skips the segmentation problem entirely
+\cite{renz2021segmentation,moryossef2023segmentation}. A closed-set metric
+ignores the fact that a deployed vocabulary is surrounded by an unbounded space
+of signs it does not know \cite{liu2023opensetgesture}. And a system that
+speaks its output aloud is subject to an asymmetry no accuracy figure encodes:
+a wrongly spoken word is worse than a missed one.
+
+This paper measures each of those effects on one system, with one checkpoint,
+on one corpus. Our contributions are:
+
+\begin{enumerate}
+\item \textbf{A protocol ladder.} We evaluate an identical model under four
+protocols of decreasing generosity and report a monotone decline from $0.812$
+to $0.429$ recall (Section~\ref{sec:ladder}). The single largest step is not
+the split --- it is placing the live segmenter and confidence gate in the path,
+a step almost never reported.
+
+\item \textbf{Deployed-path metrics.} We define and measure recall, precision
+and rejection through the serving pipeline rather than on trimmed clips, and
+find that precision and rejection \emph{improve} ($0.736 \rightarrow 0.759$;
+$0.645 \rightarrow 0.769$) as recall falls --- the correct direction for a
+system that speaks (Section~\ref{sec:serving}).
+
+\item \textbf{A cross-corpus open-set result.} On 979 clips of 88 real ASL
+signs the model was never taught, rejection is $0.793$, higher than the
+$0.645$ measured against held-out words from its own corpus
+(Section~\ref{sec:openset}).
+
+\item \textbf{An attribution of the loss.} We show the binding constraint is
+segment boundary selection, not classification, and quantify it
+(Section~\ref{sec:errors}).
+\end{enumerate}
+
+\section{Related Work}
+
+\textbf{Datasets and benchmarks.} WLASL \cite{li2020wlasl} and MS-ASL
+\cite{joze2019msasl} established word-level ASL recognition at scale from
+web video. Both are dictionary-sampled, and their long tails are severe: the
+WLASL mirror we use carries a median of six videos per gloss across 2000
+glosses. Signer-independent benchmarks such as FluentSigners-50
+\cite{mukushev2022fluentsigners} and the Google Isolated Sign Language
+Recognition corpus \cite{gislr2023}, together with PopSign
+\cite{starner2023popsign}, were built in part to address this. We train on the
+Google corpus because it is participant-labelled, and use WLASL only as a
+benchmark and out-of-vocabulary probe.
+
+\textbf{Signer overlap.} Pal et al.~\cite{pal2023signeroverlap} show that
+signer overlap between train and test inflates sign language detection results
+substantially; Mukushev et al.~\cite{mukushev2022fluentsigners} make the same
+case for recognition. Our protocol ladder reproduces this effect and then
+extends it: we show that two further effects, segmentation and corpus shift,
+are each comparable in magnitude to the split effect.
+
+\textbf{Segmentation.} Renz et al.~\cite{renz2021segmentation} and
+Moryossef et al.~\cite{moryossef2023segmentation} treat sign segmentation as a
+task in its own right. We do not contribute a segmentation method; we quantify
+what a simple motion-energy segmenter costs an otherwise unchanged classifier,
+which to our knowledge is rarely reported alongside classification accuracy.
+
+\textbf{Open-set recognition.} Liu et al.
+\cite{liu2023opensetgesture,liu2024opensetmyoelectric} address open-set
+gesture recognition through feature-activation and prototype methods. We take
+the simpler route of an explicit reject class plus a calibrated threshold, and
+report its behaviour under corpus shift.
+
+\textbf{Calibration.} Guo et al.~\cite{guo2017calibration} document systematic
+over-confidence in modern classifiers; Müller et al.
+\cite{muller2019labelsmoothing} show label smoothing improves calibration while
+lowering peak confidence. Our model is trained with label smoothing and is
+well calibrated, which is what makes a confidence gate a meaningful contract.
+
+\textbf{Deaf-centred design.} Bragg et al.~\cite{bragg2019interdisciplinary}
+argue that sign language technology fails when built without Deaf participation
+and evaluated only on recognition metrics; Shi et al.
+\cite{shi2023aslrealworld} make a parallel argument about real-world
+conditions. Our work is subject to exactly this criticism and we state so
+plainly in Section~\ref{sec:limits}.
+
+\section{System}
+
+Hand and pose landmarks are extracted in the browser with MediaPipe
+\cite{zhang2020mediapipehands} and streamed over a WebSocket to a local
+server, which encodes each frame, segments the sign, classifies the completed
+segment, composes English and speaks it. Table~\ref{tab:latency} lists the
+stages with their measured costs. No stage requires a network.
+
+\subsection{Frame encoding}
+
+Each frame is encoded into $\mathbb{R}^{150}$. Three decisions in this encoding
+matter more than the classifier architecture, and each follows from ASL
+phonology, in which a sign is specified by handshape, location and movement:
+
+\begin{itemize}
+\item \textbf{Both hands and pose, always.} Roughly half of ASL glosses are
+two-handed, and location on the body is contrastive: \textsc{mom} is produced
+at the chin and \textsc{dad} at the forehead, differing in nothing else.
+Tracking a single hand collapses such pairs.
+\item \textbf{Two views per hand.} A wrist-centred, scale-normalised shape
+(63-D) encodes \emph{what} the handshape is; the wrist position expressed in a
+shoulder-width body frame encodes \emph{where} the sign is made. Both are kept.
+Presence flags carry hand and pose availability.
+\item \textbf{Velocity along time.} First differences over the time axis are
+appended at input, doubling the feature to 300-D. Movement is the third
+phonological parameter and cannot be recovered from a single frame.
+\end{itemize}
+
+Training and inference call the same encoding function; a divergence here is
+invisible in offline metrics and costs most of the accuracy.
+
+\subsection{Segmentation, classification, output}
+
+A motion-energy segmenter accumulates frames while wrist displacement exceeds a
+fraction of a running high-water mark over the preceding 120 frames, and closes
+on stillness. Thresholds are adaptive rather than fixed: fixed thresholds
+opened a segment on 76\% of frames on one stream and closed one on 5\%.
+
+The completed segment is resampled to 32 frames and classified by a
+bidirectional GRU with attention pooling (878{,}068 parameters), trained with
+label smoothing, with mirror test-time augmentation at inference.
+
+Recognised glosses are not the output. ASL gloss order is not English word
+order \cite{camgoz2020slt}, so a local language model composes the gloss
+sequence into one English sentence, which a local neural text-to-speech voice
+speaks. Both stages are local so the system functions offline.
+
+\section{Experimental Setup}
+
+\subsection{Data and split}
+
+We use the everyday-vocabulary corpus derived from the Google Isolated Sign
+Language Recognition data \cite{gislr2023}: 23{,}494 clips over 51 classes ---
+50 everyday signs plus an explicit \textsc{unknown} reject class. Chance is
+$1/51 = 0.0196$.
+
+The split is \textbf{participant-disjoint}: 21 participants are partitioned
+14/3/4 into train, validation and test, so no test signer's hands, build,
+camera or lighting appear in training. This is stronger than a video-disjoint
+split, because this corpus records one person signing many words; a video-level
+split would still expose every test signer. Table~\ref{tab:data} summarises.
+
+\begin{table}[t]
+\caption{Corpus and participant-disjoint split}
+\label{tab:data}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{Train} & \textbf{Val} & \textbf{Test} \\
+\midrule
+Clips & 15{,}509 & 3{,}451 & 4{,}534 \\
+Participants & 14 & 3 & 4 \\
+\midrule
+\multicolumn{4}{l}{Test composition: 3{,}670 vocabulary, 864 \textsc{unknown}} \\
+\multicolumn{4}{l}{Classes: 51 \quad Chance: 0.0196 \quad Clip: $32\times150$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocols}
+
+We evaluate one checkpoint under four protocols:
+
+\begin{description}
+\item[P1 Random clip split.] Clips shuffled without regard to participant, so
+test signers also appear in training.
+\item[P2 Participant-disjoint.] Held-out signers, trimmed clips handed directly
+to the classifier. This is the standard signer-independent protocol.
+\item[P3 Deployed path.] Each clip is streamed as rest $\rightarrow$ sign
+$\rightarrow$ rest, with 12 frames of jittered rest on each side. The segmenter
+chooses boundaries; the emitted segment is classified; the reject class is
+filtered and confidence must exceed the calibrated threshold $\tau = 0.372$.
+\item[P4 Cross-corpus.] The 12 glosses WLASL100 shares with the vocabulary,
+evaluated on WLASL clips (140 clips, different signers and cameras).
+\end{description}
+
+P1 and P2 differ only in the split; P2 and P3 only in segmentation and gating;
+P2 and P4 only in the corpus. Each comparison therefore isolates one effect.
+
+\subsection{Metrics}
+
+Accuracy is inappropriate here because the reject class is the largest class: a
+model answering \textsc{unknown} to everything scores well and is useless. We
+report, over the vocabulary subset, \emph{recall} (the fraction of real signs
+correctly named and spoken), \emph{rejection} (the fraction of \textsc{unknown}
+inputs on which the system stays silent), and \emph{precision when it speaks}.
+Precision is the operationally decisive metric: a wrongly spoken word is placed
+in the user's mouth, whereas a missed word costs only a repetition.
+
+\section{Results}
+
+\subsection{The protocol ladder}
+\label{sec:ladder}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_protocols.png}
+\caption{One model, four protocols. Each bar removes one form of assistance the
+previous protocol provided.}
+\label{fig:ladder}
+\end{figure}
+
+\begin{table}[t]
+\caption{Recall on vocabulary under four protocols (same checkpoint)}
+\label{tab:ladder}
+\centering
+\begin{tabular}{llrr}
+\toprule
+& \textbf{Protocol} & \textbf{Recall} & $\Delta$ \\
+\midrule
+P1 & Random clip split      & 0.812 & --- \\
+P2 & Participant-disjoint   & 0.699 & $-0.113$ \\
+P3 & \textbf{Deployed path} & \textbf{0.569} & $-0.130$ \\
+P4 & Cross-corpus (WLASL)   & 0.429 & $-0.141$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ladder} and Fig.~\ref{fig:ladder} give the central result.
+Recall declines monotonically as assistance is withdrawn. The split effect
+($-0.113$) reproduces the signer-overlap finding of
+\cite{pal2023signeroverlap}. The two subsequent effects are each at least as
+large, and neither is routinely reported.
+
+For reference, we measure the same phenomenon on WLASL100 in its more extreme
+frame-level form: a random split over frames scores $0.737$ top-1 against
+$0.493$ for a video-disjoint split scored per video, an inflation of
+$1.49\times$ from the split alone. Frames from one video are near-duplicates,
+so a random frame split reports memorisation as accuracy.
+
+\subsection{The deployed path}
+\label{sec:serving}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_serving.png}
+\caption{Trimmed clip versus deployed pipeline on the same 4{,}534 held-out
+clips. Recall falls while rejection and precision rise: the system speaks on
+0.61 of inputs rather than 0.77.}
+\label{fig:serving}
+\end{figure}
+
+\begin{table}[t]
+\caption{Trimmed clip (P2) versus deployed path (P3)}
+\label{tab:serving}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Metric} & \textbf{P2} & \textbf{P3} & $\Delta$ \\
+\midrule
+Recall on vocabulary     & 0.699 & 0.569 & $-0.130$ \\
+Top-3 on vocabulary      & 0.868 & 0.646 & $-0.222$ \\
+Rejection of \textsc{unknown} & 0.645 & \textbf{0.769} & $+0.124$ \\
+Precision when it speaks & 0.736 & \textbf{0.759} & $+0.023$ \\
+Speaks on                & 0.769 & 0.607 & $-0.162$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:serving} decomposes the P2$\rightarrow$P3 step. Recall falls by
+$0.130$, but precision and rejection both rise. This is the desirable direction
+for a system whose output is spoken aloud, and it is invisible in any accuracy
+figure.
+
+The loss is attributable to boundary selection rather than to dropped signs.
+Only $4.3\%$ of clips fail to produce a segment at all. Replayed through the
+segmenter without the confidence gate, top-1 is $0.602$; the gate accounts for
+the remaining $0.033$ and is recovered as precision.
+
+\subsection{Open-set behaviour under corpus shift}
+\label{sec:openset}
+
+A 50-sign vocabulary is surrounded by an unbounded space of signs it does not
+know, so declining to answer is a first-class behaviour. Measured against
+held-out words from its own corpus, rejection is $0.645$. That measurement is
+optimistic: a held-out word recorded in the same sessions shares every nuisance
+factor with the training words.
+
+We therefore replayed 979 clips of \textbf{88 real ASL signs from WLASL that
+lie entirely outside the vocabulary}, on which silence is the only correct
+answer. Rejection is $\mathbf{0.793}$ --- higher than within its own corpus.
+
+We read this as unflattering rather than flattering to the model: an unfamiliar
+corpus is doubly unfamiliar, so its clips lie further from every learned class
+and fall below threshold more readily. The same shift that raises rejection is
+what reduces cross-corpus recall to $0.429$. These are two faces of one effect,
+and reporting either alone would misrepresent the system.
+
+\subsection{Calibration}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig3_calibration.png}
+\caption{Left: reliability on the vocabulary subset, ECE $0.014$. Right: the
+recall/precision trade as the gate moves; the calibrated threshold is marked.}
+\label{fig:cal}
+\end{figure}
+
+A confidence gate is a meaningful contract only if confidence tracks
+correctness. Expected calibration error on the vocabulary subset is $0.014$ and
+worst-bin error $0.089$ (Fig.~\ref{fig:cal}); correct predictions have median
+confidence $0.851$ against $0.479$ for incorrect ones. As predicted by
+\cite{muller2019labelsmoothing}, label smoothing leaves the model
+under-confident rather than over-confident --- the safer error here, since it
+costs recall rather than wrong words.
+
+The threshold is a property of the checkpoint, not of the server. A value of
+$0.15$ was correct for an earlier model whose correct predictions had median
+confidence $0.55$, and is badly wrong for the present one at $0.905$. Carried
+across, it permits speech on untaught signs; the converse error suppresses a
+fifth of correct answers while displaying nothing, which users read as failure
+rather than uncertainty. Neither error is visible in any offline accuracy
+metric, so the threshold is calibrated on the validation split and stored
+beside the checkpoint. A sweep places the best-$F_1$ threshold at $0.34$
+against the deployed $0.372$.
+
+\subsection{Latency}
+
+\begin{table}[t]
+\caption{Latency budget. Bases differ: tracking is paid per frame, the others
+once per sign.}
+\label{tab:latency}
+\centering
+\begin{tabular}{llr}
+\toprule
+\textbf{Stage} & \textbf{Basis} & \textbf{Cost} \\
+\midrule
+MediaPipe hand + pose & per frame ($\sim$23\,fps) & 44.0\,ms \\
+Segmenter close lag   & per sign & 112.2\,ms \\
+Classifier, CPU, TTA  & per sign & \textbf{5.1\,ms} \\
+Classifier, GPU, TTA  & per sign & 15.8\,ms \\
+Gloss $\rightarrow$ English & per utterance & $\sim$1.9\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two results in Table~\ref{tab:latency} are counter-intuitive. First, the
+accelerator is \emph{slower}: at batch size 1 over 32 timesteps a 0.88\,M-parameter
+GRU is dominated by kernel-launch overhead, so the GPU costs $3\times$ the CPU.
+Serving therefore defaults to CPU. Second, the dominant cost is browser-side
+tracking, which no change to the classifier affects. The classifier is $8.6\times$
+cheaper per sign than tracking is per frame.
+
+\section{Error Analysis}
+\label{sec:errors}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig4_confusions.png}
+\caption{Most frequent confusions through the deployed path. The pairs are
+phonological neighbours.}
+\label{fig:conf}
+\end{figure}
+
+\subsection{Segmentation is the binding constraint}
+
+Deployed recall depends strongly on how many frames the segmenter emits.
+Segments closing at $\leq 12$ frames --- $33.5\%$ of all segments --- yield
+recall $0.451$, while segments of $\geq 25$ frames yield $\mathbf{0.744}$, close
+to the $0.699$ obtained on trimmed clips. The classifier is therefore not the
+limiting component: when the segmenter delivers a well-bounded sign, accuracy
+approaches the trimmed-clip ceiling. This suggests that effort is better spent
+on boundary detection \cite{moryossef2023segmentation} than on classifier
+capacity.
+
+\subsection{Errors are phonological, not random}
+
+Fig.~\ref{fig:conf} shows the dominant confusions. \textsc{look}~$\rightarrow$
+\textsc{see} (27 occurrences) share a V-handshape at the eyes;
+\textsc{thank-you}~$\rightarrow$~\textsc{bad} both begin flat at the chin and
+move outward. Per-sign recall spans a factor of four, from $0.831$
+(\textsc{my}) to $0.212$ (\textsc{give}), and the ordering is structural: the
+strongest signs (\textsc{my}, \textsc{dad}, \textsc{home}, \textsc{see},
+\textsc{hungry}) make contact with the body, so the pose component of the
+encoding localises them, while the weakest (\textsc{give}, \textsc{go},
+\textsc{open}, \textsc{close}) are produced in neutral space with no body
+anchor. Training volume does not explain the ordering (Pearson
+$r = 0.20$ between per-sign test support and recall).
+
+This points to a specific deficiency: the encoding is thinnest exactly where
+minimal pairs in neutral space differ --- palm orientation and precise contact
+point --- and enriching those two parameters is likely more productive than
+increasing capacity.
+
+\subsection{Between-signer variance}
+
+Because the split is participant-disjoint, the spread across held-out signers
+is the appropriate uncertainty for the claim ``this will work for someone
+new''. Deployed recall across the four test participants ranges $0.527$ to
+$0.608$ ($\sigma = 0.040$). A binomial interval computed over the 3{,}670
+vocabulary clips would be $\pm 0.008$, five times narrower. \textbf{The
+effective sample size for signer-independence is 4, not 3{,}670}, and we
+report the former.
+
+\section{Limitations}
+\label{sec:limits}
+
+\textbf{No Deaf or hard-of-hearing participant has used this system, and no
+live user evaluation was conducted.} Every number in this paper is computed
+from recorded corpora. The system's purpose is to let a Deaf signer be
+understood by a non-signer, and nothing reported here demonstrates that it
+does. Following \cite{bragg2019interdisciplinary}, we regard this as the
+paper's principal limitation rather than future work. We decline to estimate
+the gap between $0.569$ on corpus frames and live use.
+
+Further limitations, in approximate order of severity:
+
+\begin{itemize}
+\item \textbf{MediaPipe error is excluded.} All protocols consume corpus
+frames, so tracking failure under unfamiliar lighting, framing or clothing is
+absent from every figure. P4 ($0.429$) is the closest proxy and is itself
+measured on trimmed clips, so live performance likely lies below both.
+\item \textbf{Four held-out signers.} See Section~\ref{sec:errors}.
+\item \textbf{Fifty signs is not a language.} The vocabulary supports a narrow
+band of practical requests. Non-manual markers carried on the face, which are
+grammatically essential in ASL, are not modelled at all.
+\item \textbf{Isolated signs only.} Every evaluation presents one sign per
+clip. Continuous signing exhibits coarticulation and lacks the inter-sign rest
+the motion segmenter depends upon.
+\item \textbf{Cross-corpus recall rests on 12 glosses} (140 clips), the
+intersection of WLASL100 with our vocabulary.
+\item \textbf{Single environment} for all timing measurements.
+\end{itemize}
+
+\section{Conclusion}
+
+We built an on-device sign-to-speech system and then measured it four ways.
+The measurements differ by almost a factor of two, with architecture and
+weights held constant. We argue that the deployed-path figure ($0.569$ recall,
+$0.759$ precision when speaking, $0.769$ rejection) is the one that describes
+what a user receives, and that the cross-corpus figure ($0.429$) is the one
+that predicts a new deployment --- and that reporting either in place of the
+conventional $0.699$, or the conventional figure alone, misrepresents the
+system.
+
+Two findings are actionable. Segmentation, not classification, is the binding
+constraint: well-bounded segments recover almost all of the trimmed-clip
+accuracy. And open-set rejection strengthens under the same corpus shift that
+weakens recall, which suggests reject-class behaviour should be evaluated
+across corpora as a matter of routine rather than within one.
+
+The work that matters most is not in this paper: evaluation with Deaf signers,
+in their own environments, on their own hardware.
+
+\section*{Reproducibility}
+
+All reported numbers are read from committed JSON reports; no value is typed
+into the plotting code. Per-clip predictions for the full test split
+(4{,}534 rows) are released with the source, and each figure is a view of that
+single inference pass.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../papers/references}
+
+\end{document}
