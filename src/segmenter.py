@@ -73,14 +73,31 @@ class SignSegmenter:
         self._quiet = 0
         self.active = False
 
-    def reset(self) -> None:
+    def reset(self, keep_calibration: bool = False) -> None:
+        """Drop any open sign. With `keep_calibration`, keep what this stream
+        has learned about its own motion.
+
+        The distinction matters more than it looks. `_scale` is the running
+        high-water mark the start/stop thresholds are fractions of, and it is
+        the whole reason the thresholds adapt rather than being the fixed
+        numbers that used to open a segment on 76% of frames. Clearing it
+        leaves `_reference` at 0, so until ~120 frames of history rebuild, the
+        only gate is MIN_ACTIVE_ENERGY and almost any movement opens a segment
+        that the first pause then closes -- a few frames of the hands merely
+        travelling into position, classified as if it were a sign.
+
+        A caller that resets between trials of the same continuous session
+        therefore wants the calibration kept; only a change of stream or of
+        mode wants it thrown away.
+        """
         self._recent.clear()
-        self._scale.clear()
         self._tail.clear()
         self._prev = None
         self._buf.clear()
         self._quiet = 0
         self.active = False
+        if not keep_calibration:
+            self._scale.clear()
 
     @property
     def _reference(self) -> float:

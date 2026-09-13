@@ -1,4 +1,4 @@
-"""Landmark features: CLAHE, 63-D vector, wrist-normalized, EMA."""
+"""Landmark features for the word path: CLAHE, 63-D hand vector, clip encoding."""
 
 from __future__ import annotations
 
@@ -6,12 +6,6 @@ import numpy as np
 
 NUM_LANDMARKS = 21
 FEAT_DIM = 63
-WORD_FEAT_DIM = 189  # mean + std + last frame of 63-D
-CONF_MIN = 0.35
-HOLD_S = 0.50
-CLASSES = [chr(c) for c in range(ord('A'), ord('Z') + 1)] + ["del", "space"]
-
-
 
 def apply_clahe(bgr: np.ndarray) -> np.ndarray:
     import cv2
@@ -37,20 +31,6 @@ def landmarks_to_vector(xyz: np.ndarray) -> np.ndarray:
     return pts.reshape(FEAT_DIM)
 
 
-def pool_clip(seq: np.ndarray) -> np.ndarray:
-    """(T, 63) landmark frames -> 189-D clip descriptor (motion + pose)."""
-    seq = np.asarray(seq, dtype=np.float32)
-    if seq.ndim == 1:
-        seq = seq.reshape(1, -1)
-    if seq.shape[0] == 1:
-        z = np.zeros((FEAT_DIM,), dtype=np.float32)
-        return np.concatenate([seq[0], z, seq[0]])
-    mu = seq.mean(axis=0)
-    sd = seq.std(axis=0)
-    last = seq[-1]
-    return np.concatenate([mu, sd, last]).astype(np.float32)
-
-
 class EMA:
     def __init__(self, alpha: float = 0.4):
         self.alpha = alpha
@@ -67,15 +47,6 @@ class EMA:
             self._state = self.alpha * x + (1.0 - self.alpha) * self._state
         return self._state
 
-
-# ---------------------------------------------------------------------------
-# Clip-level (word) features
-#
-# Everything above this line is the fingerspelling path: one frame -> one 63-D
-# vector -> one letter. That representation cannot express a word-level sign,
-# which is defined by handshape AND location AND movement over time. The code
-# below is the word path used for WLASL.
-# ---------------------------------------------------------------------------
 
 HAND_DIM = 63
 POSE_PTS = 5

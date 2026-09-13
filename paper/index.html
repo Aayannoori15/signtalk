@@ -1,0 +1,375 @@
+<title>SignTalk Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,800;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --ground:      #fbfcfd;
+    --surface:     #eef2f8;
+    --surface-2:   #e4eaf4;
+    --ink:         #15181f;
+    --ink-soft:    #454e5e;
+    --ink-faint:   #6d7789;
+    --rule:        #dce3ed;
+    --accent:      #3b6fd4;
+    --accent-soft: #e8eefb;
+    --caution:     #c4453f;
+    --caution-soft:#fbeceb;
+    --good:        #1a9c6b;
+    --measure: 34rem;
+    --wide: 52rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #0f1319;
+      --surface:     #161c25;
+      --surface-2:   #1d2531;
+      --ink:         #e7ecf4;
+      --ink-soft:    #aab4c4;
+      --ink-faint:   #7b8698;
+      --rule:        #262f3d;
+      --accent:      #7aa3ee;
+      --accent-soft: #17243c;
+      --caution:     #e8817b;
+      --caution-soft:#2c1a1a;
+      --good:        #45c294;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:      #0f1319;
+    --surface:     #161c25;
+    --surface-2:   #1d2531;
+    --ink:         #e7ecf4;
+    --ink-soft:    #aab4c4;
+    --ink-faint:   #7b8698;
+    --rule:        #262f3d;
+    --accent:      #7aa3ee;
+    --accent-soft: #17243c;
+    --caution:     #e8817b;
+    --caution-soft:#2c1a1a;
+    --good:        #45c294;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: Spectral, Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.62;
+    font-weight: 300;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: var(--wide); margin: 0 auto; padding: 0 24px 120px; }
+
+  /* ---- masthead ---------------------------------------------------- */
+  header.mast { padding: 68px 0 34px; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .68rem; font-weight: 600; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 18px;
+  }
+  h1 {
+    font-size: clamp(2.3rem, 5.4vw, 3.5rem);
+    font-weight: 800; line-height: 1.05; letter-spacing: -.022em;
+    margin: 0 0 14px; text-wrap: balance;
+  }
+  .subtitle {
+    font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+    font-weight: 300; font-style: italic; color: var(--ink-soft);
+    margin: 0 0 26px; max-width: 40rem; text-wrap: balance;
+  }
+  .byline {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .82rem; color: var(--ink-faint);
+    display: flex; flex-wrap: wrap; gap: 6px 20px;
+  }
+
+  /* ---- abstract ---------------------------------------------------- */
+  .abstract {
+    background: var(--surface); border-radius: 3px;
+    padding: 26px 30px; margin: 34px 0 10px;
+  }
+  .abstract p { margin: 0; max-width: var(--measure); }
+  .abstract p + p { margin-top: 12px; }
+  .abstract .label {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .66rem; font-weight: 600; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-faint);
+    display: block; margin-bottom: 12px;
+  }
+
+  /* ---- sections with a numbered rail ------------------------------- */
+  section { margin-top: 56px; }
+  h2 {
+    font-size: 1.45rem; font-weight: 600; letter-spacing: -.012em;
+    margin: 0 0 18px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; align-items: baseline; gap: 14px;
+    text-wrap: balance;
+  }
+  h2 .num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .8rem; font-weight: 500; color: var(--accent);
+    flex: none; padding-top: 2px;
+  }
+  h3 {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .93rem; font-weight: 600; margin: 30px 0 8px;
+    color: var(--ink);
+  }
+  p { max-width: var(--measure); margin: 0 0 16px; }
+  ul, ol { max-width: var(--measure); padding-left: 1.15rem; margin: 0 0 16px; }
+  li { margin-bottom: 7px; }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+  code, .mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .84em;
+    background: var(--surface); padding: 1px 5px; border-radius: 2px;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+  /* ---- figures ----------------------------------------------------- */
+  figure { margin: 30px 0; }
+  figure img {
+    width: 100%; display: block; border: 1px solid var(--rule);
+    border-radius: 2px; background: #fff;
+  }
+  figcaption {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .79rem; line-height: 1.55; color: var(--ink-soft);
+    margin-top: 10px; max-width: 40rem;
+  }
+  figcaption b {
+    font-weight: 600; color: var(--ink);
+  }
+
+  /* ---- tables ------------------------------------------------------ */
+  .tablewrap { overflow-x: auto; margin: 22px 0 8px; }
+  table {
+    border-collapse: collapse; width: 100%; min-width: 30rem;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .84rem;
+  }
+  th {
+    text-align: left; font-weight: 600; color: var(--ink-faint);
+    font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+    padding: 0 14px 8px 0; border-bottom: 1.5px solid var(--ink);
+    vertical-align: bottom;
+  }
+  td {
+    padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  td.num, th.num { text-align: right; font-family: "IBM Plex Mono", monospace; }
+  tr.headline td { font-weight: 600; color: var(--ink); background: var(--accent-soft); }
+  .delta { color: var(--caution); font-family: "IBM Plex Mono", monospace; font-size: .95em; }
+  .up { color: var(--good); }
+
+  /* ---- callouts ---------------------------------------------------- */
+  .limit {
+    border-left: 3px solid var(--caution);
+    background: var(--caution-soft);
+    padding: 18px 22px; margin: 24px 0; border-radius: 0 3px 3px 0;
+  }
+  .limit p { margin: 0; max-width: 40rem; }
+  .limit p + p { margin-top: 10px; }
+  .limit .label {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .66rem; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--caution);
+    display: block; margin-bottom: 8px;
+  }
+
+  pre {
+    background: var(--surface); border-radius: 3px; padding: 16px 18px;
+    overflow-x: auto; font-family: "IBM Plex Mono", monospace;
+    font-size: .78rem; line-height: 1.7; margin: 16px 0;
+    border-left: 2px solid var(--rule);
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  footer {
+    margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--rule);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: .78rem; color: var(--ink-faint);
+  }
+  footer p { max-width: 40rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+</style>
+
+<div class="page">
+
+<header class="mast">
+  <p class="eyebrow">Systems report · sign language recognition</p>
+  <h1>What a sign recogniser actually does for a user</h1>
+  <p class="subtitle">SignTalk Live is an offline ASL-to-speech pipeline. Its accuracy falls from 0.812 to 0.429 depending only on how it is measured — and the protocol that flatters it most is the one most papers use.</p>
+  <div class="byline">
+    <span>SignTalk Live · evaluation report</span>
+    <span>51-class everyday vocabulary (ASL-50 + reject)</span>
+    <span>All figures reproducible from <span class="mono">models/*.json</span></span>
+  </div>
+</header>
+
+<div class="abstract">
+  <span class="label">Abstract</span>
+  <p>SignTalk Live recognises isolated American Sign Language signs from a webcam and speaks them aloud, entirely on-device: MediaPipe landmarks feed a 0.88 M-parameter bidirectional GRU with attention pooling, a motion segmenter decides where each sign ends, and a local language model composes recognised glosses into English before a local text-to-speech voice speaks them. The system runs at 5.1 ms per classification on a laptop CPU.</p>
+  <p>Its headline accuracy, however, is not a property of the model. Measured on the same held-out data with the same checkpoint, recall on the vocabulary is <b>0.812</b> under a random split over clips, <b>0.699</b> under a participant-disjoint split, <b>0.569</b> once the live segmenter and the calibrated confidence threshold are in the path, and <b>0.429</b> on a different corpus. Each step removes one form of help the protocol was silently providing. We argue the third number is the one a user experiences and the fourth is the one that predicts a new deployment, and we report both alongside the first two rather than in place of them.</p>
+  <p>We also find the reject class behaves better under distribution shift than within its own corpus (0.793 versus 0.645), that the model's confidences are well calibrated (ECE 0.014) which is what makes a threshold a meaningful contract, and that the classifier is nowhere near the bottleneck — hand tracking costs nine times more per frame than classification costs per sign.</p>
+  <p><b>No Deaf or hard-of-hearing person has used this system.</b> Every number here comes from recorded corpora. Section 9 states what that does and does not permit us to claim.</p>
+</div>
+
+<section>
+  <h2><span class="num">01</span> The system</h2>
+  <p>A signer faces a webcam. The browser runs MediaPipe hand and pose tracking and streams landmarks over a WebSocket; the server encodes each frame into a 150-dimensional vector, a motion segmenter accumulates frames until the signer goes still, and the completed segment is classified as a whole clip.</p>
+  <p>Three choices in that encoding matter more than the model architecture:</p>
+  <ul>
+    <li><b>Both hands and upper-body pose, always.</b> Roughly half of ASL glosses are two-handed, and location on the body is a phonological contrast — <span class="mono">mom</span> is made at the chin and <span class="mono">dad</span> at the forehead, and they differ in nothing else. Tracking one hand collapses those onto each other.</li>
+    <li><b>Two views of each hand.</b> A wrist-centred, scale-normalised shape says <em>what</em> the handshape is; the wrist position in a shoulder-width body frame says <em>where</em> the sign is made. Dropping the second is what merges distinct signs.</li>
+    <li><b>Velocity differenced along time.</b> Movement is the third phonological parameter, and a word-level sign cannot be identified from a single frame no matter how the classifier is tuned.</li>
+  </ul>
+  <p>Recognised glosses are not the output. ASL gloss order is not English word order, so a local language model composes the glosses into one English sentence before the local voice speaks it. Both stages are local because the system must work offline.</p>
+  <p>The deployed vocabulary is 50 everyday signs — <span class="mono">hungry</span>, <span class="mono">bathroom</span>, <span class="mono">thank-you</span>, <span class="mono">where</span> — plus an explicit <span class="mono">unknown</span> reject class. It is not the dictionary-sampled benchmark vocabulary, because a person in front of a camera has no reason to produce dictionary-sampled glosses.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The protocol is the result</h2>
+  <p>Sign recognition numbers are unusually sensitive to how the data is split, for a reason specific to the domain: a corpus records a small number of people producing each sign several times. Any split that does not hold out <em>people</em> lets the model study a test signer's hands, build, camera and lighting during training.</p>
+  <p>We measure that directly. On WLASL100, with identical features and identical data, a random split over frames scores <b>0.737</b> top-1 and a video-disjoint split scored per video scores <b>0.493</b> — an inflation of <b>1.49×</b> from the split alone.</p>
+  <figure>
+    <img src="fig5_leakage.png" alt="Bar chart: random split over frames scores 0.737 top-1 on WLASL100; video-disjoint scored per video scores 0.493.">
+    <figcaption><b>Figure 1.</b> Split leakage on WLASL100, same features and same model. Frames from one video are near-duplicates, so a random split over frames places copies of each test frame into training and reports memorisation as accuracy.</figcaption>
+  </figure>
+  <p>For the deployed model we go further and hold out <em>participants</em>, which is stronger than holding out videos. The everyday-vocabulary corpus records one person signing many words, so a video-level split still lets the model learn every test signer. Held-out signers is the only split that answers the question a demo actually poses: will this work for someone it has never seen?</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Four protocols, one model</h2>
+  <p>The same 51-class checkpoint, evaluated four ways. Nothing changes but what the protocol hands the model for free.</p>
+  <figure>
+    <img src="fig1_protocols.png" alt="Bar chart of recall on vocabulary under four protocols: random split over clips 0.812, participant-disjoint 0.699, plus segmenter and threshold 0.569, cross-corpus WLASL 0.429.">
+    <figcaption><b>Figure 2.</b> Each bar removes one form of assistance. Left to right: the same signers appear on both sides of the split; then signers are held out but clips are still trimmed to the sign; then the live segmenter chooses the boundaries and the confidence threshold decides whether to speak; then the corpus itself changes.</figcaption>
+  </figure>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Protocol</th><th>What it assumes</th><th class="num">Recall</th><th class="num">Δ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Random split over clips</td><td>Test signers appear in training</td><td class="num">0.812</td><td class="num">—</td></tr>
+        <tr><td>Participant-disjoint</td><td>Signs arrive pre-trimmed</td><td class="num">0.699</td><td class="num delta">−0.113</td></tr>
+        <tr class="headline"><td>+ segmenter + threshold</td><td>Nothing — this is the deployed path</td><td class="num">0.569</td><td class="num delta">−0.130</td></tr>
+        <tr><td>Cross-corpus (WLASL)</td><td>A different corpus entirely</td><td class="num">0.429</td><td class="num delta">−0.140</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The two middle steps are the contribution. The first gap (0.113) is the one the field already knows about and routinely reports. The second (0.130) is larger and almost never reported, because it requires running the serving path rather than the classifier. The third (0.140) is the best available estimate of what happens on a new deployment, and it is the largest of the three.</p>
+  <p>Against chance of 0.0196 across 51 classes, every one of these numbers is a working system. The point is not that 0.429 is bad; it is that quoting 0.812 would describe a system nobody can use.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> What the serving path costs — and buys</h2>
+  <p>Between the camera and the spoken word sit two stages that a classifier benchmark skips entirely. The segmenter decides where a sign starts and ends, from a stream rather than a file. The calibrated threshold, together with the reject class, decides whether the answer is said out loud at all.</p>
+  <figure>
+    <img src="fig2_serving.png" alt="Grouped bars comparing trimmed-clip and serving-path metrics: recall 0.70 to 0.57, rejection 0.64 to 0.77, precision 0.74 to 0.76, speaks-on 0.77 to 0.61.">
+    <figcaption><b>Figure 3.</b> Trimmed clip versus the deployed pipeline, on the same 4,534 held-out clips. Recall falls and rejection rises for the same underlying reason: the system speaks on 0.61 of inputs instead of 0.77.</figcaption>
+  </figure>
+  <p>Recall falls from 0.699 to 0.569. Two effects, of very different size, produce that. Boundary choice is the larger: replayed through the segmenter alone, without the threshold, top-1 is 0.602. Only 4.3% of clips fail to produce a segment at all, so the loss is not dropped signs — it is signs cut in the wrong place. The threshold then costs a further 0.033 and is bought back as precision.</p>
+  <p>And precision <em>does</em> improve: 0.736 → <b>0.759</b>, with rejection of unknown rising sharply from 0.645 to <b>0.769</b>. For this application that trade is the right direction. A wrongly spoken word is put into someone's mouth; a missed word is merely a repeat. Precision, not accuracy, is what decides whether the system reads as working or as babbling.</p>
+  <div class="limit">
+    <span class="label">What this still does not include</span>
+    <p>The frames come from the corpus, not from a webcam. MediaPipe's own tracking error under unfamiliar lighting, framing and clothing is <em>not</em> in the 0.569 figure. The cross-corpus number (0.429) is the closest available proxy, and it is measured on trimmed clips — so the true live figure is likely below both.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Why the threshold has to be calibrated</h2>
+  <p>A confidence threshold is only a meaningful contract with the user if confidence tracks correctness. It does here. Expected calibration error on the vocabulary is <b>0.014</b>, worst-bin error 0.089, and the reliability curve sits on the diagonal across the whole range. Correct predictions have median confidence 0.851; wrong ones 0.479.</p>
+  <figure>
+    <img src="fig3_calibration.png" alt="Left: reliability diagram tracking the diagonal, ECE 0.014. Right: recall and precision as the confidence threshold sweeps from 0 to 0.95, with the calibrated value 0.372 marked.">
+    <figcaption><b>Figure 4.</b> Left, the reliability diagram: 0.7 confidence really does mean right about 70% of the time. Right, what the threshold buys. The calibrated value of 0.372 sits where precision has begun to climb but recall has barely moved.</figcaption>
+  </figure>
+  <p>The threshold is a property of the checkpoint, not of the server, and this is the practical consequence: a threshold of 0.15 was correct for an earlier model whose correct predictions had median confidence 0.55, and is badly wrong for this one at 0.905. Carried across, it would let the model speak on signs it was never taught. The reverse error suppresses a fifth of correct answers and renders nothing in their place, which users read as "it doesn't work" rather than "unsure".</p>
+  <p><b>Neither error is visible in any offline accuracy metric.</b> The threshold is therefore measured on the validation split and written to a file beside the checkpoint, and promotion copies the two together so they cannot drift apart.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> The reject class under distribution shift</h2>
+  <p>A vocabulary of 50 signs is surrounded by an unbounded space of signs it does not know, so refusing to answer is a first-class behaviour rather than a failure mode. Measured against its own corpus's held-out words, rejection is 0.645.</p>
+  <p>That measurement flatters itself: a held-out word recorded in the same studio, by the same people, on the same camera shares every nuisance factor with the words the model was taught. So we replayed 979 clips of <b>88 real ASL signs from WLASL</b> that lie entirely outside the deployed vocabulary. Silence is the correct answer on every one.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Open-set test</th><th class="num">Clips</th><th class="num">Rejection</th></tr></thead>
+      <tbody>
+        <tr><td>Held-out words, same corpus</td><td class="num">864</td><td class="num">0.645</td></tr>
+        <tr class="headline"><td>88 untaught signs, different corpus</td><td class="num">979</td><td class="num">0.793</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Rejection is <em>better</em> across the corpus boundary, not worse. The likely explanation is unflattering to the model rather than flattering: an unfamiliar corpus is doubly unfamiliar, so its clips fall further from every learned class and more readily fall below threshold. The same shift that improves rejection is what drops cross-corpus recall to 0.429. These are two faces of one effect, and reporting either alone would misrepresent it.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> The errors are linguistic, not random</h2>
+  <p>When the deployed path is wrong, it is wrong in a structured way.</p>
+  <figure>
+    <img src="fig4_confusions.png" alt="Horizontal bars of the most frequent confusions: look to see 27, thank-you to bad 14, please to my 11, say to thirsty 11, finish to hot 10, talk to okay 10, wait to thank-you 9, tired to sleep 8.">
+    <figcaption><b>Figure 5.</b> The eight most frequent confusions through the serving path. These are phonological neighbours: <span class="mono">look</span> and <span class="mono">see</span> share a V-handshape at the eyes; <span class="mono">thank-you</span> and <span class="mono">bad</span> both begin flat at the chin and move outward; <span class="mono">tired</span> and <span class="mono">sleep</span> are both fatigue signs at the chest and face.</figcaption>
+  </figure>
+  <p>This matters for how the system should be improved. The failures are not a general shortage of capacity — they are minimal pairs the 150-dimensional encoding does not separate finely enough, usually because the contrast lives in a detail the landmarks blur: the exact point of contact, or the orientation of the palm.</p>
+  <p>Per-sign recall through the serving path spans a factor of four, from <b>0.831</b> for <span class="mono">my</span> down to <b>0.212</b> for <span class="mono">give</span>, and the split is not arbitrary. The strongest signs — <span class="mono">my</span> (chest), <span class="mono">dad</span> (forehead), <span class="mono">home</span> (cheek), <span class="mono">see</span> (eyes), <span class="mono">hungry</span> (chest) — all make contact with the body, so the pose half of the encoding pins them down. The weakest — <span class="mono">give</span>, <span class="mono">go</span>, <span class="mono">open</span>, <span class="mono">close</span> — are all produced in neutral space with no body anchor, leaving handshape and trajectory to carry the whole burden. <span class="mono">look</span> is the exception that confirms the rest: it is anchored at the eyes but shares both handshape and location with <span class="mono">see</span>, and it loses to it 27 times.</p>
+  <p>This suggests the useful next move is not a larger model but a richer encoding of the two parameters currently thinnest — palm orientation and the precise contact point — which are exactly what distinguishes minimal pairs in neutral space.</p>
+</section>
+
+<section>
+  <h2><span class="num">08</span> The classifier is not the bottleneck</h2>
+  <p>A recurring assumption in this area is that the model is the expensive part. It is not, by an order of magnitude.</p>
+  <figure>
+    <img src="fig6_latency.png" alt="Horizontal bars: MediaPipe 44.0 ms per frame, segmenter close lag 112.2 ms once per sign, classifier 5.1 ms once per sign.">
+    <figcaption><b>Figure 6.</b> Where the wall clock goes. Note the differing bases: hand and pose tracking is paid on every frame at roughly 20 frames per second, while the other two are paid once per sign.</figcaption>
+  </figure>
+  <p>Two findings here are counter-intuitive enough to state plainly. First, <b>the accelerator is slower</b>: at batch size 1 over 32 timesteps, a 0.88 M-parameter GRU is dominated by kernel-launch overhead, so the GPU costs 15.8 ms against the CPU's 5.1 ms. Serving therefore defaults to CPU while training does not. Second, the dominant cost is browser-side hand tracking, which no change to the model affects — which is why the frontend requests the GPU delegate for MediaPipe and reports which one it was granted, so "it feels slow" can be attributed rather than guessed at.</p>
+  <p>The segmenter's 112 ms close lag is the stillness required before a sign is emitted. It is a floor on responsiveness, not a compute cost, and it is why the interface also classifies the open buffer mid-sign and shows the provisional answer dimmed: at 5 ms a preview costs under 3% of a core.</p>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Limitations</h2>
+  <div class="limit">
+    <span class="label">The one that matters most</span>
+    <p><b>No Deaf or hard-of-hearing person has used this system, and no live user evaluation was conducted.</b> Every number in this report was computed from recorded corpora. A live study was designed and built — three conditions, prompted trials, logged per-trial outcomes — but it was not run, so no result from it is reported here.</p>
+    <p>This system's entire purpose is to let a Deaf signer be understood by someone who does not sign. Nothing here demonstrates that it does so. The gap between 0.569 on corpus frames and what a Deaf signer would experience is unmeasured, and we decline to estimate it.</p>
+  </div>
+  <h3>Others, in rough order of severity</h3>
+  <ul>
+    <li><b>Fifty signs is not a language.</b> A 50-word vocabulary supports a narrow band of practical requests. It is not conversational ASL, and ASL is not English word order — the composition stage papers over grammar the recogniser never recovered, including non-manual markers carried on the face, which this pipeline does not model at all.</li>
+    <li><b>Isolated signs only.</b> Every evaluation here presents one sign per clip. Continuous signing has coarticulation and no rest between signs, which is precisely the condition the motion segmenter depends on.</li>
+    <li><b>Cross-corpus recall rests on 12 glosses.</b> The 0.429 figure comes from the 140 clips of the 12 glosses WLASL shares with the vocabulary. It is the best available cross-corpus estimate and it is a small one.</li>
+    <li><b>Single environment.</b> All timing figures come from one laptop. The tracking cost that dominates them is hardware- and browser-dependent.</li>
+    <li><b>The on-screen sign guides are decoded from training clips.</b> This is deliberate — it shows the variant the model was actually taught rather than a regional variant it would reject — but it means any future study in which a participant copies a guide measures reproduction of training data, and must be reported as a ceiling.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Reproducing this</h2>
+  <p>Every figure is generated from committed JSON reports; no number is typed into the plotting code. The reports themselves regenerate from the extracted corpora:</p>
+  <pre><code>bash scripts/train_words.sh          # checkpoint + metrics.json
+python src/eval_daily.py             # trimmed-clip metrics   -> report.json
+python src/eval_serving.py           # deployed path          -> serving.json
+python src/eval_openset.py           # cross-corpus open set  -> openset.json
+python src/eval_reliability.py       # calibration            -> reliability.json
+bash  scripts/eval_leakage.sh        # split inflation        -> leakage_report.json
+bash  scripts/bench_latency.sh       # latency budget         -> latency_report.json
+python src/make_figures.py           # all six figures</code></pre>
+  <p>The trimmed-clip report reproduces exactly: all eleven metrics match the committed values to four decimal places on re-run. One caution for anyone repeating this — the latency benchmark defaults to the WLASL corpus, which no longer matches the deployed checkpoint; run it with <span class="mono">--npz data/asl50_clips.npz</span> or its accuracy columns are meaningless.</p>
+</section>
+
+<footer>
+  <p>SignTalk Live — evaluation report. Sources of truth: <span class="mono">models/asl50/{metrics,report,serving,openset,reliability,latency_report}.json</span> and <span class="mono">models/leakage_report.json</span>. Chance is 1/51 = 0.0196 throughout; <em>n</em> = 4,534 held-out clips from 21 participants unless stated otherwise.</p>
+  <p>Numbers measured under the participant-disjoint protocol are not comparable to numbers from the older frame-level protocol, and the two should never appear in one table without the protocol named.</p>
+</footer>
+
+</div>

@@ -295,3 +295,29 @@ def test_reject_class_never_reaches_the_sentence(monkeypatch):
         text = f"water {UNKNOWN} please"
 
     assert app._glosses_of(_TextBody()) == ["water", "please"]
+
+
+def test_soft_reset_keeps_motion_calibration():
+    """`reset(keep_calibration=True)` must not wipe the adaptive thresholds.
+
+    The study harness resets between trials of one continuous session. Clearing
+    `_scale` there leaves the start/stop thresholds with no reference, so the
+    only remaining gate is the absolute floor and a few frames of the hands
+    travelling into position get emitted as a sign. That produced a live trial
+    of 9 frames classified as `unknown` before the participant had begun.
+    """
+    from src.segmenter import SignSegmenter
+
+    seg = SignSegmenter()
+    rng = np.random.default_rng(0)
+    for _ in range(150):
+        seg.push(rng.normal(0, 0.4, FRAME_DIM).astype(np.float32))
+    calibrated = seg._reference
+    assert calibrated > 0, "no calibration to preserve — test is vacuous"
+
+    seg.reset(keep_calibration=True)
+    assert seg._reference == pytest.approx(calibrated), "soft reset lost calibration"
+    assert not seg.active and not seg._buf, "soft reset must still drop the open sign"
+
+    seg.reset()
+    assert seg._reference == 0.0, "a full reset must still clear calibration"

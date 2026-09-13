@@ -1,0 +1,19 @@
+{
+  "inference": {
+    "cpu_tta=1_ms": 5.1,
+    "cpu_tta=0_ms": 3.3,
+    "mps_tta=1_ms": 15.78,
+    "mps_tta=0_ms": 13.93
+  },
+  "segmenter_replay": {
+    "n_test": 4534,
+    "emitted": 4345,
+    "emitted_frac": 0.958,
+    "top1": 0.6021,
+    "top3": 0.7918,
+    "close_lag_frames": 2.58,
+    "close_lag_ms": 112.2,
+    "infer_ms_median": 4.68,
+    "assumed_fps": 23.0
+  }
+}

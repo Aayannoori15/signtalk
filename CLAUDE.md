@@ -9,12 +9,16 @@ A research prototype for the paper *SignTalk Live*. Camera → landmarks →
 sign classifier → text buffer → local Piper TTS, so a Deaf or non-speaking
 signer can be heard by someone who does not sign.
 
-There are **two recognition paths** and they are not interchangeable:
+There is **one recognition path**, and it is word-level:
 
-| path | unit | dataset | features | model | commit rule |
-|---|---|---|---|---|---|
-| **letter** | one frame | ASL Alphabet images | 63-D wrist-normalised | RF + MLP ensemble | hold a handshape ~0.45 s |
-| **word** | one clip | WLASL (Voxel51 HF mirror) | 32×150 clip tensor | BiGRU + attention pooling | motion segmenter closes the sign |
+| unit | dataset | features | model | commit rule |
+|---|---|---|---|---|
+| one clip | Google ASL Signs (50 everyday words + reject) | 32×150 clip tensor | BiGRU + attention pooling | motion segmenter closes the sign |
+
+A fingerspelling path over the ASL Alphabet existed and **was removed**: the
+product is 50 everyday words, and a per-frame letter classifier shared nothing
+with the word path but `landmarks_to_vector`. Do not reintroduce it. WLASL is
+kept as a *benchmark and out-of-vocabulary corpus only* — it is never served.
 
 A word-level sign is defined by handshape **and** location **and** movement.
 Classifying a single frame therefore cannot work for words, no matter how the
@@ -30,8 +34,7 @@ local for the same reason the TTS is: the system must work offline.
 
 ```
 src/
-  features.py        63-D letter vector, 150-D frame vector, clip pooling, mirror
-  hands.py           legacy single-hand tracker (letter path only)
+  features.py        63-D hand vector, 150-D frame vector, clip pooling, mirror
   holistic.py        two hands + upper-body pose (word path)
   wlasl_index.py     reads the HF samples.json: labels, video ids, signer boxes
   extract_clips.py   WLASL videos -> data/wlasl<N>_clips.npz
@@ -43,7 +46,10 @@ src/
   infer.py           WordRecognizer — the only supported way to load sign_gru.pt
   bench_latency.py   server-side latency budget: inference, segmenter, compose
   build_sign_guides.py  decodes training clips back into drawable skeletons
-  ensemble.py, train.py, extract_landmarks*.py   letter path (legacy)
+  eval_serving.py    the deployed path: segmenter + threshold + reject
+  eval_openset.py    cross-corpus rejection, on signs never taught
+  eval_reliability.py  calibration (ECE/MCE) and the threshold sweep
+  make_figures.py    every paper figure, from the JSON reports
 backend/  FastAPI app (both modes over one WebSocket) + Piper TTS
           gloss_to_text.py  ASL gloss -> English, via local Ollama
 frontend/ single-page demo, MediaPipe in the browser
@@ -60,7 +66,6 @@ GLOSSES=300 bash scripts/extract_words.sh     # WLASL300
 bash scripts/train_words.sh                   # -> models/sign_gru.pt + models/metrics.json
 bash scripts/eval_leakage.sh                  # -> models/leakage_report.json
 bash scripts/bench_latency.sh                 # -> models/latency_report.json
-bash scripts/train_letters.sh                 # fingerspelling ensemble
 bash scripts/build_guides.sh                  # -> frontend/sign_guides.json
 bash pipelines/mac/run.sh                     # demo on http://127.0.0.1:8000
 ```
@@ -136,11 +141,9 @@ or the loss changes. Covered by a test — do not turn it back into a literal.
   measures that gap on this data.
 - The old README claims (96.4% accuracy, 44.5% on WLASL) came from the leaky
   protocol. Do not carry them into the paper.
-- The letter path has a milder version of the same problem: ASL Alphabet images
-  are consecutive frames of a few recording sessions per class, so its ~98%
-  random-split score is optimistic too. It is the protocol the dataset is
-  normally reported under, so it can stand — but label it "landmark-level,
-  random image split", never as live user accuracy.
+- Report the **deployed-path** numbers (`src/eval_serving.py`) next to the
+  trimmed-clip ones. A classifier benchmark skips the segmenter and the
+  threshold, which together cost 0.130 recall — more than the split does.
 
 ## The deployed model is ASL-50, not WLASL100
 

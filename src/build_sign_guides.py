@@ -98,16 +98,30 @@ def pick_example(clips: np.ndarray) -> int:
     return int(keep[int(np.argmin(d))])
 
 
-def build(npz: Path, out: Path) -> dict:
+def build(
+    npz: Path,
+    out: Path,
+    exclude: set[str] | None = None,
+    view_from: Path | None = None,
+) -> dict:
+    """Guides for every gloss in `npz`, minus `exclude`.
+
+    `exclude` + `view_from` exist for the open-set study condition: the prompts
+    there are real ASL signs from WLASL that the deployed model was never
+    taught, so they must be excluded from the model's own vocabulary and drawn
+    in the *same* box. A different framing would be a visual cue telling the
+    participant which condition a trial belongs to.
+    """
     d = np.load(npz, allow_pickle=True)
     x, y = d["x"], d["y"]
     video_id = d["video_id"] if "video_id" in d.files else np.array([""] * len(y))
     participant = d["participant"] if "participant" in d.files else np.array([""] * len(y))
 
+    skip = {UNKNOWN} | (exclude or set())
     guides = {}
     for gloss in sorted(set(y.tolist())):
-        if gloss == UNKNOWN:
-            continue  # there is no sign for the reject class
+        if gloss in skip:
+            continue  # the reject class has no sign; `exclude` is the study's
         idx = np.flatnonzero(y == gloss)
         pick = idx[pick_example(x[idx])]
         guides[gloss] = {
@@ -156,16 +170,19 @@ def build(npz: Path, out: Path) -> dict:
         float(np.percentile(hands[:, 1], Q)), float(np.percentile(pose[:, 1], 98))
     )
     pad = 0.06 * (y_bot - y_top)
+    view = {
+        "x0": round(-x_half - pad, 3),
+        "y0": round(y_top - pad, 3),
+        "x1": round(x_half + pad, 3),
+        "y1": round(y_bot + pad, 3),
+    }
+    if view_from is not None:
+        view = json.loads(view_from.read_text())["view"]
 
     payload = {
         "source": npz.name,
         "hand_scale": HAND_SCALE,
-        "view": {
-            "x0": round(-x_half - pad, 3),
-            "y0": round(y_top - pad, 3),
-            "x1": round(x_half + pad, 3),
-            "y1": round(y_bot + pad, 3),
-        },
+        "view": view,
         "signs": guides,
     }
     out.write_text(json.dumps(payload, separators=(",", ":")))
@@ -176,8 +193,28 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--clips", type=Path, default=Path("data/asl50_clips.npz"))
     ap.add_argument("--out", type=Path, default=Path("frontend/sign_guides.json"))
+    ap.add_argument(
+        "--exclude-ckpt",
+        type=Path,
+        help="drop every gloss this checkpoint can predict, leaving only signs "
+        "it was never taught (the open-set study prompts)",
+    )
+    ap.add_argument(
+        "--view-from",
+        type=Path,
+        help="reuse the framing of an existing guide file, so two guide sets "
+        "are visually indistinguishable",
+    )
     a = ap.parse_args()
-    p = build(a.clips, a.out)
+
+    exclude = None
+    if a.exclude_ckpt:
+        import torch
+
+        ck = torch.load(a.exclude_ckpt, map_location="cpu", weights_only=False)
+        exclude = set(ck["classes"])
+
+    p = build(a.clips, a.out, exclude=exclude, view_from=a.view_from)
     kb = a.out.stat().st_size / 1024
     print(f"{len(p['signs'])} signs -> {a.out} ({kb:.0f} KB)")
     print(f"view {p['view']}")

@@ -1,0 +1,301 @@
+{
+  "npz": "asl50_clips.npz",
+  "split": "test",
+  "n": 4534,
+  "overall": {
+    "bins": [
+      {
+        "lo": 0.0,
+        "hi": 0.1,
+        "n": 4,
+        "accuracy": 0.0,
+        "confidence": 0.0888,
+        "gap": -0.0888
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 139,
+        "accuracy": 0.1871,
+        "confidence": 0.1597,
+        "gap": 0.0274
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 271,
+        "accuracy": 0.2694,
+        "confidence": 0.2526,
+        "gap": 0.0168
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 349,
+        "accuracy": 0.3782,
+        "confidence": 0.3555,
+        "gap": 0.0227
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 451,
+        "accuracy": 0.5033,
+        "confidence": 0.4528,
+        "gap": 0.0506
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 414,
+        "accuracy": 0.5435,
+        "confidence": 0.5488,
+        "gap": -0.0053
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 422,
+        "accuracy": 0.6635,
+        "confidence": 0.6514,
+        "gap": 0.0122
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 432,
+        "accuracy": 0.7199,
+        "confidence": 0.7533,
+        "gap": -0.0334
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 799,
+        "accuracy": 0.8398,
+        "confidence": 0.8546,
+        "gap": -0.0148
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 1253,
+        "accuracy": 0.9401,
+        "confidence": 0.9395,
+        "gap": 0.0006
+      }
+    ],
+    "ece": 0.0163,
+    "mce": 0.0888
+  },
+  "vocabulary_only": {
+    "bins": [
+      {
+        "lo": 0.0,
+        "hi": 0.1,
+        "n": 4,
+        "accuracy": 0.0,
+        "confidence": 0.0888,
+        "gap": -0.0888
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 97,
+        "accuracy": 0.1546,
+        "confidence": 0.16,
+        "gap": -0.0054
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 206,
+        "accuracy": 0.2379,
+        "confidence": 0.2546,
+        "gap": -0.0167
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 261,
+        "accuracy": 0.3372,
+        "confidence": 0.3558,
+        "gap": -0.0186
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 354,
+        "accuracy": 0.4915,
+        "confidence": 0.4528,
+        "gap": 0.0387
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 309,
+        "accuracy": 0.5502,
+        "confidence": 0.5504,
+        "gap": -0.0002
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 353,
+        "accuracy": 0.6714,
+        "confidence": 0.6519,
+        "gap": 0.0195
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 343,
+        "accuracy": 0.723,
+        "confidence": 0.7527,
+        "gap": -0.0296
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 657,
+        "accuracy": 0.8478,
+        "confidence": 0.8541,
+        "gap": -0.0063
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 1086,
+        "accuracy": 0.9466,
+        "confidence": 0.9391,
+        "gap": 0.0075
+      }
+    ],
+    "ece": 0.0142,
+    "mce": 0.0888
+  },
+  "median_conf_correct": 0.8514,
+  "median_conf_wrong": 0.479,
+  "threshold_sweep": [
+    {
+      "thresh": 0.0,
+      "recall_on_vocabulary": 0.6992,
+      "precision": 0.6888,
+      "speaks_frac": 1.0
+    },
+    {
+      "thresh": 0.05,
+      "recall_on_vocabulary": 0.6992,
+      "precision": 0.6888,
+      "speaks_frac": 1.0
+    },
+    {
+      "thresh": 0.1,
+      "recall_on_vocabulary": 0.6992,
+      "precision": 0.6894,
+      "speaks_frac": 0.9991
+    },
+    {
+      "thresh": 0.15,
+      "recall_on_vocabulary": 0.6981,
+      "precision": 0.6957,
+      "speaks_frac": 0.9885
+    },
+    {
+      "thresh": 0.2,
+      "recall_on_vocabulary": 0.6951,
+      "precision": 0.7053,
+      "speaks_frac": 0.9685
+    },
+    {
+      "thresh": 0.25,
+      "recall_on_vocabulary": 0.6899,
+      "precision": 0.7188,
+      "speaks_frac": 0.9404
+    },
+    {
+      "thresh": 0.3,
+      "recall_on_vocabulary": 0.6817,
+      "precision": 0.734,
+      "speaks_frac": 0.9087
+    },
+    {
+      "thresh": 0.35,
+      "recall_on_vocabulary": 0.6733,
+      "precision": 0.7479,
+      "speaks_frac": 0.8774
+    },
+    {
+      "thresh": 0.4,
+      "recall_on_vocabulary": 0.6578,
+      "precision": 0.7669,
+      "speaks_frac": 0.8317
+    },
+    {
+      "thresh": 0.45,
+      "recall_on_vocabulary": 0.6351,
+      "precision": 0.781,
+      "speaks_frac": 0.7867
+    },
+    {
+      "thresh": 0.5,
+      "recall_on_vocabulary": 0.6104,
+      "precision": 0.8027,
+      "speaks_frac": 0.7322
+    },
+    {
+      "thresh": 0.55,
+      "recall_on_vocabulary": 0.5875,
+      "precision": 0.8205,
+      "speaks_frac": 0.6844
+    },
+    {
+      "thresh": 0.6,
+      "recall_on_vocabulary": 0.564,
+      "precision": 0.8396,
+      "speaks_frac": 0.6409
+    },
+    {
+      "thresh": 0.65,
+      "recall_on_vocabulary": 0.5365,
+      "precision": 0.857,
+      "speaks_frac": 0.5968
+    },
+    {
+      "thresh": 0.7,
+      "recall_on_vocabulary": 0.4995,
+      "precision": 0.8696,
+      "speaks_frac": 0.5479
+    },
+    {
+      "thresh": 0.75,
+      "recall_on_vocabulary": 0.4698,
+      "precision": 0.8854,
+      "speaks_frac": 0.5044
+    },
+    {
+      "thresh": 0.8,
+      "recall_on_vocabulary": 0.4319,
+      "precision": 0.9011,
+      "speaks_frac": 0.4526
+    },
+    {
+      "thresh": 0.85,
+      "recall_on_vocabulary": 0.367,
+      "precision": 0.9182,
+      "speaks_frac": 0.3776
+    },
+    {
+      "thresh": 0.9,
+      "recall_on_vocabulary": 0.2801,
+      "precision": 0.9401,
+      "speaks_frac": 0.2764
+    },
+    {
+      "thresh": 0.95,
+      "recall_on_vocabulary": 0.0924,
+      "precision": 0.9735,
+      "speaks_frac": 0.0915
+    }
+  ]
+}

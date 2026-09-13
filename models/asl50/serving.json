@@ -1,0 +1,333 @@
+{
+  "npz": "asl50_clips.npz",
+  "ckpt": "models/asl50/sign_gru.pt",
+  "split": "test",
+  "conf_min": 0.372,
+  "n_vocabulary": 3670,
+  "n_unknown": 864,
+  "recall_on_vocabulary": 0.5692,
+  "top3_on_vocabulary": 0.646,
+  "rejection_of_unknown": 0.7685,
+  "precision_when_it_speaks": 0.7591,
+  "speaks_on_frac": 0.607,
+  "produced_no_segment_frac": 0.0431,
+  "segments_per_clip": {
+    "0": 189,
+    "1": 4345
+  },
+  "median_frames_per_segment": 17,
+  "top_confusions": [
+    {
+      "gold": "look",
+      "said": "see",
+      "n": 27
+    },
+    {
+      "gold": "thank-you",
+      "said": "bad",
+      "n": 14
+    },
+    {
+      "gold": "please",
+      "said": "my",
+      "n": 11
+    },
+    {
+      "gold": "say",
+      "said": "thirsty",
+      "n": 11
+    },
+    {
+      "gold": "finish",
+      "said": "hot",
+      "n": 10
+    },
+    {
+      "gold": "talk",
+      "said": "okay",
+      "n": 10
+    },
+    {
+      "gold": "wait",
+      "said": "thank-you",
+      "n": 9
+    },
+    {
+      "gold": "tired",
+      "said": "sleep",
+      "n": 8
+    },
+    {
+      "gold": "thirsty",
+      "said": "say",
+      "n": 8
+    },
+    {
+      "gold": "mom",
+      "said": "okay",
+      "n": 7
+    },
+    {
+      "gold": "stay",
+      "said": "like",
+      "n": 7
+    },
+    {
+      "gold": "bad",
+      "said": "thank-you",
+      "n": 6
+    }
+  ],
+  "per_sign": {
+    "all": {
+      "hit": 40,
+      "n": 77,
+      "recall": 0.519
+    },
+    "bad": {
+      "hit": 29,
+      "n": 68,
+      "recall": 0.426
+    },
+    "bathroom": {
+      "hit": 40,
+      "n": 69,
+      "recall": 0.58
+    },
+    "bye": {
+      "hit": 41,
+      "n": 77,
+      "recall": 0.532
+    },
+    "close": {
+      "hit": 20,
+      "n": 62,
+      "recall": 0.323
+    },
+    "dad": {
+      "hit": 62,
+      "n": 76,
+      "recall": 0.816
+    },
+    "drink": {
+      "hit": 39,
+      "n": 77,
+      "recall": 0.506
+    },
+    "finish": {
+      "hit": 45,
+      "n": 78,
+      "recall": 0.577
+    },
+    "food": {
+      "hit": 50,
+      "n": 74,
+      "recall": 0.676
+    },
+    "give": {
+      "hit": 14,
+      "n": 66,
+      "recall": 0.212
+    },
+    "go": {
+      "hit": 17,
+      "n": 72,
+      "recall": 0.236
+    },
+    "he-she": {
+      "hit": 42,
+      "n": 74,
+      "recall": 0.568
+    },
+    "hello": {
+      "hit": 46,
+      "n": 77,
+      "recall": 0.597
+    },
+    "home": {
+      "hit": 57,
+      "n": 71,
+      "recall": 0.803
+    },
+    "hot": {
+      "hit": 51,
+      "n": 75,
+      "recall": 0.68
+    },
+    "hungry": {
+      "hit": 59,
+      "n": 76,
+      "recall": 0.776
+    },
+    "hurt": {
+      "hit": 46,
+      "n": 77,
+      "recall": 0.597
+    },
+    "later": {
+      "hit": 51,
+      "n": 78,
+      "recall": 0.654
+    },
+    "like": {
+      "hit": 52,
+      "n": 72,
+      "recall": 0.722
+    },
+    "look": {
+      "hit": 27,
+      "n": 91,
+      "recall": 0.297
+    },
+    "mom": {
+      "hit": 40,
+      "n": 79,
+      "recall": 0.506
+    },
+    "my": {
+      "hit": 64,
+      "n": 77,
+      "recall": 0.831
+    },
+    "need": {
+      "hit": 25,
+      "n": 54,
+      "recall": 0.463
+    },
+    "no": {
+      "hit": 50,
+      "n": 71,
+      "recall": 0.704
+    },
+    "not": {
+      "hit": 19,
+      "n": 71,
+      "recall": 0.268
+    },
+    "now": {
+      "hit": 58,
+      "n": 74,
+      "recall": 0.784
+    },
+    "okay": {
+      "hit": 51,
+      "n": 72,
+      "recall": 0.708
+    },
+    "open": {
+      "hit": 23,
+      "n": 73,
+      "recall": 0.315
+    },
+    "please": {
+      "hit": 55,
+      "n": 74,
+      "recall": 0.743
+    },
+    "say": {
+      "hit": 26,
+      "n": 71,
+      "recall": 0.366
+    },
+    "see": {
+      "hit": 63,
+      "n": 79,
+      "recall": 0.797
+    },
+    "sick": {
+      "hit": 43,
+      "n": 69,
+      "recall": 0.623
+    },
+    "sleep": {
+      "hit": 28,
+      "n": 65,
+      "recall": 0.431
+    },
+    "stay": {
+      "hit": 31,
+      "n": 73,
+      "recall": 0.425
+    },
+    "store": {
+      "hit": 50,
+      "n": 76,
+      "recall": 0.658
+    },
+    "talk": {
+      "hit": 42,
+      "n": 76,
+      "recall": 0.553
+    },
+    "thank-you": {
+      "hit": 35,
+      "n": 70,
+      "recall": 0.5
+    },
+    "think": {
+      "hit": 40,
+      "n": 76,
+      "recall": 0.526
+    },
+    "thirsty": {
+      "hit": 42,
+      "n": 67,
+      "recall": 0.627
+    },
+    "time": {
+      "hit": 34,
+      "n": 70,
+      "recall": 0.486
+    },
+    "tired": {
+      "hit": 29,
+      "n": 78,
+      "recall": 0.372
+    },
+    "tomorrow": {
+      "hit": 55,
+      "n": 77,
+      "recall": 0.714
+    },
+    "wait": {
+      "hit": 45,
+      "n": 73,
+      "recall": 0.616
+    },
+    "water": {
+      "hit": 54,
+      "n": 73,
+      "recall": 0.74
+    },
+    "we": {
+      "hit": 34,
+      "n": 74,
+      "recall": 0.459
+    },
+    "where": {
+      "hit": 45,
+      "n": 75,
+      "recall": 0.6
+    },
+    "who": {
+      "hit": 52,
+      "n": 78,
+      "recall": 0.667
+    },
+    "why": {
+      "hit": 37,
+      "n": 74,
+      "recall": 0.5
+    },
+    "yes": {
+      "hit": 46,
+      "n": 72,
+      "recall": 0.639
+    },
+    "you": {
+      "hit": 45,
+      "n": 72,
+      "recall": 0.625
+    }
+  }
+}

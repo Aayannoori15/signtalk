@@ -1,14 +1,10 @@
 """FastAPI + WebSocket inference for SignTalk Live.
 
-Two recognition modes share one server:
-
-  letter  fingerspelling. One frame -> one 63-D vector -> one letter, committed
-          by holding it steady. This is the original path and still works.
-  word    WLASL glosses. Landmarks stream into a motion segmenter; a completed
-          sign segment is classified as a whole clip by the temporal model.
-
-Word mode is not letter mode with a bigger label set: a word sign is a
-trajectory, so it must be segmented and classified as a sequence.
+Landmarks stream in over one WebSocket; a motion segmenter decides where each
+sign ends, and the completed segment is classified as a whole clip by the
+temporal model. A word-level sign is a trajectory -- handshape AND location AND
+movement -- so it must be segmented and classified as a sequence rather than
+scored frame by frame.
 
 Recognised glosses are then composed into English by a local Ollama model
 (backend/gloss_to_text.py) before they are spoken, because ASL gloss order is
@@ -43,12 +39,10 @@ sys.path.insert(0, str(ROOT))
 
 from backend.gloss_to_text import GlossComposer
 from backend.tts import Speaker
-from src.ensemble import load_ensemble
-from src.features import EMA, encode_frame, landmarks_to_vector
+from src.features import encode_frame
 from src.segmenter import SignSegmenter
 from src.vocab import UNKNOWN
 
-LETTER_MODEL = ROOT / "models" / "ensemble.joblib"
 WORD_MODEL = ROOT / "models" / "sign_gru.pt"
 FRONTEND = ROOT / "frontend"
 
@@ -89,17 +83,15 @@ PREVIEW_EVERY = int(os.environ.get("WORD_PREVIEW_EVERY", "5"))
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    for loader, name in ((letter_model, "letter"), (word_model, "word")):
-        try:
-            loader()
-            print(f"[model] {name} ready", flush=True)
-            if name == "word":
-                # warm on a segment the shape of a real one, so the first user
-                # sign does not pay for lazy kernel initialisation
-                word_model().predict(np.zeros((24, 150), np.float32))
-                print("[model] word warmed", flush=True)
-        except Exception as exc:
-            print(f"[model] {name} unavailable: {exc}", flush=True)
+    try:
+        word_model()
+        print("[model] word ready", flush=True)
+        # warm on a segment the shape of a real one, so the first user sign
+        # does not pay for lazy kernel initialisation
+        word_model().predict(np.zeros((24, 150), np.float32))
+        print("[model] word warmed", flush=True)
+    except Exception as exc:
+        print(f"[model] word unavailable: {exc}", flush=True)
     # Ollama holds several GB of weights; loading them takes ~60 s cold. Do it
     # now, in the background, rather than on the first sentence someone speaks.
     asyncio.get_running_loop().run_in_executor(None, composer().warm)
@@ -117,19 +109,9 @@ app.add_middleware(
 # the only large static asset, but it is fetched on every page load.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
-_letter = None
 _word = None
 _composer: GlossComposer | None = None
 speaker = Speaker()
-
-
-def letter_model():
-    global _letter
-    if _letter is None:
-        if not LETTER_MODEL.is_file():
-            raise RuntimeError("no letter model — run: bash scripts/train_letters.sh")
-        _letter = load_ensemble(LETTER_MODEL)
-    return _letter
 
 
 def word_model():
@@ -154,8 +136,7 @@ class SpeakIn(BaseModel):
     text: str = ""
     glosses: list[str] = []
     context: list[str] = []
-    # Speak the English sentence rather than the raw glosses. Off for letter
-    # mode, where the buffer is already spelled-out text.
+    # Speak the English sentence rather than the raw glosses.
     compose: bool = False
 
 
@@ -169,7 +150,6 @@ class ComposeIn(BaseModel):
 def health():
     comp = composer()
     return {
-        "letter_model": LETTER_MODEL.is_file(),
         "word_model": WORD_MODEL.is_file(),
         "piper": bool(speaker.ok),
         "ollama": comp.available(),
@@ -249,9 +229,7 @@ def _as_landmarks(raw) -> np.ndarray | None:
 @app.websocket("/ws")
 async def ws_infer(ws: WebSocket):
     await ws.accept()
-    ema = EMA(alpha=0.4)
     seg = SignSegmenter()
-    mode = "letter"
     last_state: tuple[bool, int] | None = None
 
     async def send_state():
@@ -277,11 +255,11 @@ async def ws_infer(ws: WebSocket):
             kind = msg.get("type", "features")
 
             if kind == "mode":
-                mode = msg.get("mode", "letter")
-                ema.reset()
+                # Kept so an older client's handshake still succeeds; there is
+                # only one mode now.
                 seg.reset()
                 last_state = None
-                await ws.send_json({"type": "mode", "mode": mode})
+                await ws.send_json({"type": "mode", "mode": "word"})
                 continue
 
             if kind == "flush":
@@ -295,58 +273,47 @@ async def ws_infer(ws: WebSocket):
                 continue
 
             if kind == "reset":
-                ema.reset()
-                seg.reset()
+                # `keep_calibration` drops the open sign but keeps the running
+                # motion high-water mark the thresholds are fractions of.
+                # Clearing that mid-session leaves the only gate at the absolute
+                # floor, so the hands merely moving into position open a segment
+                # the next pause then closes. Default stays destructive so an
+                # ordinary client's reset means what it always meant.
+                seg.reset(keep_calibration=bool(msg.get("keep_calibration")))
                 last_state = None
                 await ws.send_json({"type": "reset"})
                 continue
 
-            if mode == "word":
-                right = _as_landmarks(msg.get("right"))
-                left = _as_landmarks(msg.get("left"))
-                pose = _as_landmarks(msg.get("pose"))
-                if right is None and left is None:
-                    # No hand in frame. Lowering the hands is how a sign ends,
-                    # so this has to advance the segmenter — skipping it left an
-                    # open sign open until Stop.
-                    done = seg.push_idle()
-                    if done is None:
-                        await send_state()
-                        continue
-                    await ws.send_json(await commit(done))
-                    continue
-                frame = encode_frame(right, left, pose)
-                done = seg.push(frame)
+            right = _as_landmarks(msg.get("right"))
+            left = _as_landmarks(msg.get("left"))
+            pose = _as_landmarks(msg.get("pose"))
+            if right is None and left is None:
+                # No hand in frame. Lowering the hands is how a sign ends,
+                # so this has to advance the segmenter — skipping it left an
+                # open sign open until Stop.
+                done = seg.push_idle()
                 if done is None:
                     await send_state()
-                    n = len(seg.pending)
-                    # A provisional read of the sign so far. It does not touch
-                    # the segmenter, so it is not a commit and must not reset
-                    # the reported state.
-                    if seg.active and n >= seg.min_frames and n % PREVIEW_EVERY == 0:
-                        prov = await asyncio.to_thread(
-                            _classify, np.stack(seg.pending), "word_preview"
-                        )
-                        await ws.send_json(prov)
                     continue
                 await ws.send_json(await commit(done))
                 continue
+            frame = encode_frame(right, left, pose)
+            done = seg.push(frame)
+            if done is None:
+                await send_state()
+                n = len(seg.pending)
+                # A provisional read of the sign so far. It does not touch
+                # the segmenter, so it is not a commit and must not reset
+                # the reported state.
+                if seg.active and n >= seg.min_frames and n % PREVIEW_EVERY == 0:
+                    prov = await asyncio.to_thread(
+                        _classify, np.stack(seg.pending), "word_preview"
+                    )
+                    await ws.send_json(prov)
+                continue
+            await ws.send_json(await commit(done))
+            continue
 
-            # --- letter mode (unchanged contract) ---
-            raw = msg.get("data") or msg.get("xyz")
-            if raw is None:
-                continue
-            arr = np.asarray(raw, dtype=np.float32).reshape(-1)
-            if arr.size != 63:
-                await ws.send_json({"error": f"bad feature size {arr.size}"})
-                continue
-            feat = ema.update(landmarks_to_vector(arr))
-            t0 = time.perf_counter()
-            label, conf = letter_model().predict(feat)
-            ms = (time.perf_counter() - t0) * 1000.0
-            await ws.send_json(
-                {"type": "letter", "label": label, "conf": conf, "infer_ms": round(ms, 2)}
-            )
     except WebSocketDisconnect:
         return
 

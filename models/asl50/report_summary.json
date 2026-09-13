@@ -1,0 +1,16 @@
+{
+  "test_participants": 4,
+  "per_signer_deployed_recall": {
+    "min": 0.527,
+    "max": 0.6075,
+    "sd": 0.0404
+  },
+  "segment_length": {
+    "frac_at_or_below_12_frames": 0.3349,
+    "recall_at_or_below_12": 0.4507,
+    "recall_at_or_above_25": 0.7436,
+    "median_frames": 16
+  },
+  "ceiling_if_all_segments_were_long": 0.7436,
+  "support_recall_corr": 0.2035
+}

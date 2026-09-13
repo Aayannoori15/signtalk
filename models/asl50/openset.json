@@ -1,0 +1,47 @@
+{
+  "npz": "wlasl100_clips.npz",
+  "ckpt": "models/asl50/sign_gru.pt",
+  "conf_min": 0.372,
+  "n_out_of_vocabulary": 979,
+  "n_glosses_out_of_vocabulary": 88,
+  "rejection_of_out_of_vocabulary": 0.7926,
+  "spoke_on_out_of_vocabulary": 203,
+  "most_common_false_words": [
+    [
+      "hungry",
+      22
+    ],
+    [
+      "thirsty",
+      20
+    ],
+    [
+      "now",
+      18
+    ],
+    [
+      "please",
+      16
+    ],
+    [
+      "talk",
+      14
+    ],
+    [
+      "we",
+      12
+    ],
+    [
+      "wait",
+      10
+    ],
+    [
+      "tomorrow",
+      7
+    ]
+  ],
+  "n_shared_gloss": 140,
+  "n_glosses_shared": 12,
+  "cross_corpus_recall_on_shared": 0.4286,
+  "cross_corpus_spoke_on_shared": 0.6
+}

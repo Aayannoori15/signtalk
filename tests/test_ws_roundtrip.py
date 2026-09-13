@@ -28,9 +28,9 @@ def client():
     return TestClient(app_mod.app)
 
 
-def test_health_reports_both_models(client):
+def test_health_reports_the_model(client):
     body = client.get("/health").json()
-    assert {"letter_model", "word_model", "piper"} <= body.keys()
+    assert {"word_model", "piper"} <= body.keys()
 
 
 class FakeRecognizer:
@@ -125,28 +125,6 @@ def test_dropping_the_hands_ends_the_sign(client, monkeypatch):
     assert [m for m in msgs if m["type"] == "word"], "hands leaving the frame never ended the sign"
 
 
-def test_letter_mode_contract_is_unchanged(client, monkeypatch):
-    class FakeEnsemble:
-        def predict(self, feat):
-            assert feat.shape == (63,)
-            return "A", 0.87
-
-    monkeypatch.setattr(app_mod, "_letter", FakeEnsemble())
-    xyz = np.random.default_rng(1).random((21, 3)).astype(np.float32).reshape(-1).tolist()
-
-    with client.websocket_connect("/ws") as ws:
-        ws.send_json({"type": "features", "xyz": xyz})
-        msg = ws.receive_json()
-    assert msg["type"] == "letter" and msg["label"] == "A"
-
-
-def test_bad_feature_size_is_reported_not_crashed(client, monkeypatch):
-    monkeypatch.setattr(app_mod, "_letter", object())
-    with client.websocket_connect("/ws") as ws:
-        ws.send_json({"type": "features", "xyz": [0.0] * 10})
-        assert "error" in ws.receive_json()
-
-
 def test_compose_turns_glosses_into_a_sentence(client, monkeypatch):
     """/compose and /speak?compose must route through the local Ollama stage."""
 
@@ -174,7 +152,7 @@ def test_compose_turns_glosses_into_a_sentence(client, monkeypatch):
 
 
 def test_speak_without_compose_is_literal(client, monkeypatch):
-    """Letter mode spells actual text; it must not be run through the model."""
+    """Text sent with compose=False is spoken as given, not sent to the model."""
     spoken = []
     monkeypatch.setattr(app_mod.speaker, "say", spoken.append)
     client.post("/speak", json={"text": "HELLO"})
@@ -182,12 +160,22 @@ def test_speak_without_compose_is_literal(client, monkeypatch):
 
 
 def test_frontend_pose_indices_match_the_extractor():
-    """The browser must send the same pose landmarks the model was trained on."""
+    """The browser must send the same pose landmarks the model was trained on.
+
+    Lives in frontend/landmarks.js so there is one definition of how MediaPipe
+    output becomes the message `encode_frame` consumes. Invariant 2 -- training
+    and inference share one feature function -- starts in the browser.
+    """
     from src.holistic import POSE_KEEP
 
-    html = (ROOT / "frontend" / "index.html").read_text()
-    expected = "const POSE_KEEP = [" + ", ".join(str(i) for i in POSE_KEEP) + "]"
-    assert expected in html, f"frontend POSE_KEEP must be {POSE_KEEP}"
+    js = (ROOT / "frontend" / "landmarks.js").read_text()
+    expected = "export const POSE_KEEP = [" + ", ".join(str(i) for i in POSE_KEEP) + "]"
+    assert expected in js, f"frontend POSE_KEEP must be {POSE_KEEP}"
+
+    # and the page may not reintroduce a private copy
+    page = (ROOT / "frontend" / "index.html").read_text()
+    assert "const POSE_KEEP" not in page, "index.html must import POSE_KEEP, not redefine it"
+    assert 'from "/static/landmarks.js"' in page, "index.html must import the shared module"
 
 
 def test_word_recognizer_round_trips_a_checkpoint(tmp_path):
