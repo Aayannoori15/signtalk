@@ -68,7 +68,11 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "models" / "leakage_report.json")
     args = ap.parse_args()
 
-    x, y, split, vids, classes = load_clips_npz(args.npz)
+    # load_clips_npz returns six values; the trailing npz handle is unused here,
+    # as is `vids` (protocol B splits on the `split` column, not on video ids).
+    # Unpacking five raised ValueError, so this script could never run from a
+    # clean checkout -- it has been broken since the initial commit.
+    x, y, split, _vids, classes, _blob = load_clips_npz(args.npz)
     n_c = len(classes)
     n_clips, T, D = x.shape
 
