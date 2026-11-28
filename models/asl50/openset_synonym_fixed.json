@@ -1,0 +1,71 @@
+{
+  "npz": "wlasl100_clips.npz",
+  "ckpt": "models/asl50/sign_gru.pt",
+  "conf_min": 0.372,
+  "n_out_of_vocabulary": 968,
+  "n_glosses_out_of_vocabulary": 87,
+  "rejection_of_out_of_vocabulary": 0.7944,
+  "spoke_on_out_of_vocabulary": 199,
+  "most_common_false_words": [
+    [
+      "hungry",
+      22
+    ],
+    [
+      "thirsty",
+      20
+    ],
+    [
+      "now",
+      18
+    ],
+    [
+      "please",
+      16
+    ],
+    [
+      "talk",
+      13
+    ],
+    [
+      "we",
+      12
+    ],
+    [
+      "wait",
+      10
+    ],
+    [
+      "tomorrow",
+      7
+    ]
+  ],
+  "n_shared_gloss": 151,
+  "n_glosses_shared": 13,
+  "cross_corpus_recall_on_shared": 0.4172,
+  "cross_corpus_spoke_on_shared": 0.5828,
+  "synonyms_applied": {
+    "mother": "mom"
+  },
+  "oov_glosses_also_in_gislr_trained_as_unknown": [
+    "apple",
+    "because",
+    "bed",
+    "before",
+    "bird",
+    "black",
+    "brother",
+    "cry",
+    "dog",
+    "fish",
+    "man",
+    "many",
+    "orange",
+    "pizza",
+    "room",
+    "shirt",
+    "snow",
+    "white"
+  ],
+  "n_oov_glosses_also_in_gislr": 18
+}
