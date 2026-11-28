@@ -1,0 +1,12 @@
+{
+  "dataset": "wlasl100_clips.npz",
+  "n_classes": 100,
+  "n_clips": 1119,
+  "frames_per_clip": 32,
+  "chance_top1": 0.01,
+  "protocol_A_random_frame_split_top1": 0.736783320923306,
+  "protocol_B_video_disjoint_frame_top1": 0.28830645161290325,
+  "protocol_B_video_disjoint_video_top1": 0.4930875576036866,
+  "inflation_factor": 1.49,
+  "note": "Protocol A is the original evaluation. Its score is inflated because near-duplicate frames of each test video appear in training."
+}
